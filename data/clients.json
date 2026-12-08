@@ -1,0 +1,15 @@
+[
+  {
+    "driveUrl": "https://drive.google.com/drive/folders/EXEMPLO-MW",
+    "id": "cliente-mw",
+    "name": "Família MW (EXEMPLO)",
+    "project": "Residência MW"
+  },
+  {
+    "driveUrl": "https://drive.google.com/drive/folders/EXEMPLO-OTICA",
+    "id": "cliente-otica",
+    "name": "Ótica Conexão dos Óculos (EXEMPLO)",
+    "project": "Ótica Conexão dos Óculos",
+    "password": "teste123"
+  }
+]

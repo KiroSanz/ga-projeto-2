@@ -1,69 +1,144 @@
-import Image from "next/image";
+"use client";
 
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { loadProjectsAsync, seedProjects, type Project } from "@/lib/data";
+import { ProjectCard } from "@/components/ProjectCard";
+
+// Home — lê os projetos da MESMA fonte de dados do /projetos e do /admin.
+// Adicionou um projeto no /admin (com "Aparece na home" marcado)? Ele cai aqui sozinho.
 export default function Home() {
+  const [projects, setProjects] = useState<Project[]>(seedProjects);
+  useEffect(() => { let alive = true; loadProjectsAsync().then((list) => { if (alive) setProjects(list); }); return () => { alive = false; }; }, []);
+
+  const [formStatus, setFormStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+
+  // Formulário de contato — igual ao site original: Formspree, endpoint
+  // https://formspree.io/f/xvgkbkab, mesmos campos (nome, email, cidade,
+  // celular, mensagem). Envio via fetch para não sair do site; em caso de
+  // erro de rede, o formulário cai no POST normal do Formspree (action).
+  async function handleContactSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setFormStatus("sending");
+    try {
+      const res = await fetch("https://formspree.io/f/xvgkbkab", {
+        method: "POST",
+        body: new FormData(e.currentTarget),
+        headers: { Accept: "application/json" },
+      });
+      if (!res.ok) throw new Error("Formspree recusou o envio");
+      setFormStatus("sent");
+      e.currentTarget.reset();
+    } catch {
+      setFormStatus("error");
+    }
+  }
+
+  const featured = projects.filter((p) => p.featured);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <div>
+      <section className="relative">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/img/hero.jpg" alt="Projeto de arquitetura" className="w-full h-[420px] object-cover" />
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white px-4" style={{ background: "rgba(43,33,28,0.45)" }}>
+          <h1 className="text-3xl md:text-5xl font-bold max-w-2xl" style={{ fontFamily: "Poppins, sans-serif" }}>
+            TRANSFORME SEU ESPAÇO COM EXCLUSIVIDADE
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-3 tracking-widest">SINGULARES E EFICIENTES</p>
+          <Link href="/projetos" className="mt-6 px-6 py-3 rounded-full font-bold text-white" style={{ background: "#d56a40" }}>
+            CONHEÇA NOSSOS PROJETOS
+          </Link>
+        </div>
+      </section>
+
+      <section id="portfolio" className="max-w-6xl mx-auto px-4 py-12">
+        <h2 className="text-3xl font-bold" style={{ fontFamily: "Poppins, sans-serif" }}>Portfólio</h2>
+        <p className="text-neutral-600 mt-1">Nesta seção você pode ver os nossos trabalhos e saber mais sobre eles!</p>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
+          {featured.map((p) => (
+            <ProjectCard key={p.id} project={p} />
+          ))}
+        </div>
+        <div className="text-center mt-8">
+          <Link href="/projetos" className="font-bold underline" style={{ color: "#d56a40" }}>
+            Ver todos os projetos →
+          </Link>
+        </div>
+      </section>
+
+      <section id="sobre" className="max-w-6xl mx-auto px-4 py-8 grid md:grid-cols-2 gap-8 items-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/img/giovanna.jpg" alt="Giovanna Albuquerque" className="w-full max-w-sm mx-auto rounded-xl object-cover" />
+        <div>
+          <h2 className="text-3xl font-bold" style={{ fontFamily: "Poppins, sans-serif" }}>Sobre mim</h2>
+          <p className="mt-3">
+            Giovanna Albuquerque, <strong>Arquiteta e Urbanista, formada pela Universidade de Sorocaba (UNISO).</strong>
+          </p>
+          <p className="mt-3">
+            A minha paixão pela arquitetura surgiu da busca por soluções criativas que promovam acessibilidade e
+            bem-estar, impactando positivamente a vida das pessoas. Assim surgiu a <strong>GA Arquitetura e Interiores</strong>,
+            um espaço para transformar sonhos em realidade e criar ambientes que contam histórias e geram afetos.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      {/* Contato — igual ao site original (id="formulario") */}
+      <section id="formulario" className="py-20 px-4" style={{ background: "#ece9e0" }}>
+        <div className="max-w-xl mx-auto">
+          <h2 className="text-3xl md:text-4xl font-bold text-center mb-10" style={{ fontFamily: "Poppins, sans-serif", color: "#d56a40" }}>
+            RECEBA SEU ORÇAMENTO
+          </h2>
+          {formStatus === "sent" ? (
+            <p className="text-center font-bold p-6 rounded-lg bg-white" style={{ color: "#15803d" }}>
+              Mensagem enviada! A Giovanna vai responder em breve.
+            </p>
+          ) : (
+            <form action="https://formspree.io/f/xvgkbkab" method="POST" id="contact-form" onSubmit={handleContactSubmit}>
+              <input type="hidden" name="_subject" value="Novo orçamento — site GA Arquitetura" />
+              <div className="mb-5">
+                <label htmlFor="nome" className="block mb-1">Nome completo:</label>
+                <input type="text" name="nome" id="nome" required className="w-full p-3 border border-neutral-300 rounded-md bg-white" />
+              </div>
+              <div className="mb-5">
+                <label htmlFor="email" className="block mb-1">E-mail:</label>
+                <input type="email" name="email" id="email" required className="w-full p-3 border border-neutral-300 rounded-md bg-white" />
+              </div>
+              <div className="mb-5">
+                <label htmlFor="cidade" className="block mb-1">Cidade:</label>
+                <input type="text" name="cidade" id="cidade" required className="w-full p-3 border border-neutral-300 rounded-md bg-white" />
+              </div>
+              <div className="mb-5">
+                <label htmlFor="celular" className="block mb-1">Celular:</label>
+                <input type="tel" name="celular" id="celular" className="w-full p-3 border border-neutral-300 rounded-md bg-white" />
+              </div>
+              <div className="mb-5">
+                <label htmlFor="mensagem" className="block mb-1">Mensagem:</label>
+                <textarea name="mensagem" id="mensagem" required rows={4} className="w-full p-3 border border-neutral-300 rounded-md bg-white" />
+              </div>
+              {formStatus === "error" && (
+                <p className="mb-4 font-bold" style={{ color: "#b91c1c" }}>
+                  Não foi possível enviar. Tente de novo ou fale pelo WhatsApp (15) 99792-5520.
+                </p>
+              )}
+              <button type="submit" disabled={formStatus === "sending"} className="w-full py-4 rounded-md font-bold text-white disabled:opacity-60" style={{ background: "#d56a40" }}>
+                {formStatus === "sending" ? "ENVIANDO..." : "ENVIAR"}
+              </button>
+            </form>
+          )}
+          <p className="text-center mt-6">
+            Prefere falar direto?{" "}
+            <a href="https://api.whatsapp.com/send?phone=5515997925520" target="_blank" rel="noreferrer" className="font-bold underline" style={{ color: "#d56a40" }}>
+              WhatsApp (15) 99792-5520
+            </a>{" "}
+            ou{" "}
+            <a href="https://www.instagram.com/arqgiovannalbuquerque/" target="_blank" rel="noreferrer" className="font-bold underline" style={{ color: "#d56a40" }}>
+              @arqgiovannalbuquerque
+            </a>
+            .
+          </p>
         </div>
-      </main>
+      </section>
     </div>
   );
 }

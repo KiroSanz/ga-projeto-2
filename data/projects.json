@@ -1,0 +1,173 @@
+[
+  {
+    "category": "Interiores",
+    "cover": "/img/mw-1.jpg",
+    "description": "Projeto de interiores da Residência MW, com ambientes que unem aconchego, funcionalidade e identidade.",
+    "featured": true,
+    "gallery": [
+      "/img/mw-1.jpg",
+      "/img/mw-2.jpg",
+      "/img/mw-3.jpg",
+      "/img/mw-4.jpg"
+    ],
+    "id": "residencia-mw",
+    "location": "São Paulo/SP",
+    "order": 1,
+    "slug": "residencia-mw",
+    "title": "Residência MW",
+    "year": 2024,
+    "status": "Concluído",
+    "clientName": "Família MW (EXEMPLO)"
+  },
+  {
+    "category": "Residencial",
+    "cover": "/img/cl-1.jpg",
+    "description": "Projeto residencial e de interiores da Residência CL, em Piedade/SP.",
+    "featured": true,
+    "gallery": [
+      "/img/cl-1.jpg",
+      "/img/cl-2.jpg",
+      "/img/cl-3.jpg",
+      "/img/cl-4.jpg"
+    ],
+    "id": "residencia-cl",
+    "location": "Piedade/SP",
+    "order": 2,
+    "slug": "residencia-cl",
+    "title": "Residência CL",
+    "year": 2024,
+    "status": "Concluído"
+  },
+  {
+    "category": "Interiores",
+    "cover": "/img/lc-1.jpg",
+    "description": "Área social da Residência LC, pensada para receber e conviver.",
+    "featured": true,
+    "gallery": [
+      "/img/lc-1.jpg",
+      "/img/lc-2.jpg",
+      "/img/lc-3.jpg",
+      "/img/lc-4.jpg"
+    ],
+    "id": "area-social-lc",
+    "location": "Piedade/SP",
+    "order": 3,
+    "slug": "area-social-lc",
+    "title": "Área Social LC",
+    "year": 2024,
+    "status": "Concluído"
+  },
+  {
+    "category": "Interiores",
+    "cover": "/img/rp-1.jpg",
+    "description": "Projeto de interiores do Quarto RP, em Sorocaba/SP.",
+    "featured": false,
+    "gallery": [
+      "/img/rp-1.jpg",
+      "/img/rp-2.jpg",
+      "/img/rp-3.jpg"
+    ],
+    "id": "quarto-rp",
+    "location": "Sorocaba/SP",
+    "order": 4,
+    "slug": "quarto-rp",
+    "title": "Quarto RP",
+    "year": 2023,
+    "status": "Concluído"
+  },
+  {
+    "category": "Comercial",
+    "cover": "/img/otica-1.jpg",
+    "description": "Projeto de reforma numa loja de óculos em tempo recorde. O desafio era transformar o espaço em um convite visual para quem passa, despertando curiosidade e aconchego logo na vitrine.",
+    "featured": true,
+    "gallery": [
+      "/img/otica-1.jpg",
+      "/img/otica-2.jpg",
+      "/img/otica-3.jpg",
+      "/img/otica-4.jpg"
+    ],
+    "id": "otica-conexao-dos-oculos",
+    "location": "Piedade/SP",
+    "order": 5,
+    "slug": "otica-conexao-dos-oculos",
+    "title": "Ótica Conexão dos Óculos",
+    "year": 2025,
+    "status": "Concluído",
+    "clientName": "Ótica Conexão dos Óculos (EXEMPLO)"
+  },
+  {
+    "category": "Interiores",
+    "cover": "/img/va-1.jpg",
+    "description": "Projeto de interiores do Quarto VA, em Sorocaba/SP.",
+    "featured": false,
+    "gallery": [
+      "/img/va-1.jpg",
+      "/img/va-2.jpg",
+      "/img/va-3.jpg"
+    ],
+    "id": "quarto-va",
+    "location": "Sorocaba/SP",
+    "order": 6,
+    "slug": "quarto-va",
+    "title": "Quarto VA",
+    "year": 2023,
+    "status": "Concluído"
+  },
+  {
+    "category": "Comercial",
+    "cover": "/img/ct-1.jpg",
+    "description": "Projeto comercial e de interiores do Tabelionato Carvalho, em Ibiúna/SP.",
+    "featured": false,
+    "gallery": [
+      "/img/ct-1.jpg",
+      "/img/ct-2.jpg",
+      "/img/ct-3.jpg",
+      "/img/ct-4.jpg"
+    ],
+    "id": "tabelionato-carvalho",
+    "location": "Ibiúna/SP",
+    "order": 7,
+    "slug": "tabelionato-carvalho",
+    "title": "Tabelionato Carvalho",
+    "year": 2025,
+    "status": "Concluído"
+  },
+  {
+    "category": "Residencial",
+    "cover": "/img/rc-1.jpg",
+    "description": "Projeto residencial e de interiores da Residência Cavalcante, em Alphaville/SP.",
+    "featured": false,
+    "gallery": [
+      "/img/rc-1.jpg",
+      "/img/rc-2.jpg",
+      "/img/rc-3.jpg",
+      "/img/rc-4.jpg"
+    ],
+    "id": "residencia-cavalcante",
+    "location": "Alphaville/SP",
+    "order": 8,
+    "slug": "residencia-cavalcante",
+    "title": "Residência Cavalcante",
+    "year": 2025,
+    "status": "Concluído"
+  },
+  {
+    "category": "Interiores",
+    "cover": "/img/vb-1.jpg",
+    "description": "Projeto de interiores da Residência VB, em Piedade/SP.",
+    "featured": false,
+    "gallery": [
+      "/img/vb-1.jpg",
+      "/img/vb-2.jpg",
+      "/img/vb-3.jpg",
+      "/img/vb-4.jpg"
+    ],
+    "id": "residencia-vb",
+    "location": "Piedade/SP",
+    "order": 9,
+    "slug": "residencia-vb",
+    "title": "Residência VB",
+    "year": 2025,
+    "status": "Concluído"
+  }
+]
