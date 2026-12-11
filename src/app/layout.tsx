@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Poppins, Mulish } from "next/font/google";
 import Link from "next/link";
+import Script from "next/script";
 import { SiteNav } from "@/components/SiteNav";
+import { AuthRedirect } from "@/components/AuthRedirect";
+import WhatsAppButton from "@/components/WhatsAppButton";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -16,9 +20,33 @@ const mulish = Mulish({
 });
 
 export const metadata: Metadata = {
-  title: "Giovanna Albuquerque | Arquitetura e Interiores",
+  metadataBase: new URL("https://www.arquitetagioalbuquerque.com.br"),
+  title: {
+    default: "Giovanna Albuquerque | Arquitetura e Interiores — Sorocaba/SP",
+    template: "%s | Giovanna Albuquerque Arquitetura",
+  },
   description:
-    "GA Arquitetura e Interiores — projetos residenciais, comerciais e de interiores. (CÓPIA DE TESTE — Projeto 2)",
+    "GA Arquitetura e Interiores — projetos residenciais, comerciais e de interiores em Sorocaba/SP. Arquitetura, interiores, histórias e emoções. Peça seu orçamento.",
+  keywords: ["arquitetura Sorocaba", "arquiteta Sorocaba", "interiores Sorocaba", "projeto residencial", "projeto comercial", "Giovanna Albuquerque"],
+  authors: [{ name: "Giovanna Albuquerque" }],
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    url: "/",
+    siteName: "Giovanna Albuquerque | Arquitetura e Interiores",
+    title: "Giovanna Albuquerque | Arquitetura e Interiores — Sorocaba/SP",
+    description:
+      "Projetos residenciais, comerciais e de interiores em Sorocaba/SP. Transforme seu espaço com exclusividade.",
+    images: [{ url: "/img/hero.jpg", width: 1200, height: 675, alt: "Projeto de arquitetura — GA Arquitetura e Interiores" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Giovanna Albuquerque | Arquitetura e Interiores",
+    description: "Projetos residenciais, comerciais e de interiores em Sorocaba/SP.",
+    images: ["/img/hero.jpg"],
+  },
+  robots: { index: true, follow: true },
 };
 
 export default function RootLayout({
@@ -30,6 +58,52 @@ export default function RootLayout({
         className="min-h-screen flex flex-col"
         style={{ fontFamily: "Mulish, sans-serif" }}
       >
+        {/*
+          Redirecionamento do link de redefinição de senha — TEM que rodar
+          antes de qualquer outro JavaScript: o cliente do Supabase apaga
+          o #hash da URL assim que detecta a sessão de recuperação, e aí
+          nenhum componente React consegue mais ver o `type=recovery`.
+          Por isso o script é beforeInteractive (roda antes do bundle).
+          Cobre os 3 formatos de link do Supabase: token no #hash
+          (implicit), ?code= (PKCE) e ?token_hash= (link gerado no painel).
+        */}
+        <Script id="recovery-redirect" strategy="beforeInteractive">
+          {`(function(){var p=window.location.pathname;if(p==="/redefinir-senha")return;var h=window.location.hash||"",q=window.location.search||"";if(h.indexOf("type=recovery")!==-1||q.indexOf("type=recovery")!==-1||q.indexOf("token_hash=")!==-1||q.indexOf("code=")!==-1){window.location.replace("/redefinir-senha"+q+h);}})();`}
+        </Script>
+        <AuthRedirect />
+        {/* Dados estruturados (schema.org) — ajudam o Google a entender que
+            é um escritório de arquitetura em Sorocaba, com endereço,
+            telefone/WhatsApp e redes sociais. Melhora a busca local. */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "ProfessionalService",
+              name: "GA Arquitetura e Interiores — Giovanna Albuquerque",
+              description:
+                "Projetos residenciais, comerciais e de interiores em Sorocaba/SP.",
+              url: "https://www.arquitetagioalbuquerque.com.br",
+              logo: "https://www.arquitetagioalbuquerque.com.br/img/logo.png",
+              image: "https://www.arquitetagioalbuquerque.com.br/img/hero.jpg",
+              telephone: "+55 15 99792-5520",
+              address: {
+                "@type": "PostalAddress",
+                streetAddress: "Av. Dr. Américo Figueiredo, 3656, sala 02 — Júlio Mesquita Filho",
+                addressLocality: "Sorocaba",
+                addressRegion: "SP",
+                postalCode: "18053-000",
+                addressCountry: "BR",
+              },
+              areaServed: "Sorocaba e região",
+              founder: { "@type": "Person", name: "Giovanna Albuquerque" },
+              sameAs: [
+                "https://www.instagram.com/arqgiovannalbuquerque/",
+                "https://www.linkedin.com/in/giovanna-albuquerque-64406b226/",
+              ],
+            }),
+          }}
+        />
         <div
           className="text-center text-xs font-semibold py-1 text-white"
           style={{ background: "#8a3b22" }}
@@ -82,6 +156,11 @@ export default function RootLayout({
             </p>
           </div>
         </footer>
+        {/* Suspense: o botão usa usePathname (para sumir no /admin) e esta
+            versão do Next exige a fronteira para pré-renderizar. */}
+        <Suspense fallback={null}>
+          <WhatsAppButton />
+        </Suspense>
       </body>
     </html>
   );

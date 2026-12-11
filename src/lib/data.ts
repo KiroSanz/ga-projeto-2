@@ -13,17 +13,21 @@
 // NOVO NESTA VERSÃO:
 // - Projeto: status ("Em projeto" | "Em andamento" | "Concluído"),
 //   areaM2 (m², opcional) e clientName (cliente vinculado, opcional).
-// - Cliente: password (opcional, SÓ PARA TESTE — ver aviso em
-//   src/app/clientes/page.tsx; em produção use Supabase Auth).
+// - Cliente: email (obrigatório — é o login dele) + user_id (vínculo com
+//   o usuário do Supabase Auth). O login do cliente é feito em
+//   src/lib/auth/client-auth.ts e as páginas são /clientes/login,
+//   /clientes/me e /clientes/[id] (protegida). A senha antiga em texto
+//   claro NÃO é mais usada: ficou só na coluna `password` do banco para
+//   migração e não deve ser preenchida.
 // - Fotos enviadas pelo /admin: com Supabase configurado e admin logado,
 //   vão para o Storage (bucket `imagens`) e a galeria guarda só a URL
 //   pública; sem Supabase, ficam como data URL (base64) no localStorage,
 //   que tem limite de ~5 MB por origem.
 //
-// AINDA FALTA (não feito nesta etapa):
-// - Autenticação de cliente com Supabase Auth (a senha de cliente continua
-//   sendo só de teste, em texto claro, com checagem no navegador).
-// - Nunca guarde senha de cliente em texto claro em produção.
+// AINDA FALTA (passos manuais no painel do Supabase — ver supabase/schema.sql):
+// - Rodar o schema.sql atualizado no SQL Editor.
+// - Criar um usuário em Authentication > Users para cada cliente.
+// - Vincular o user_id de cada usuário na tabela `clients`.
 import { hasSupabase, supabase } from "./supabase";
 import projectsSeed from "../../data/projects.json";
 import clientsSeed from "../../data/clients.json";
@@ -58,8 +62,33 @@ export type Client = {
   name: string;
   project: string;
   driveUrl: string; // link da PASTA do Google Drive do cliente (abre em nova aba)
-  password?: string; // SÓ PARA TESTE: senha simples do cliente (texto claro). Não usar em produção.
+  email: string; // e-mail de login do cliente (Supabase Auth) — obrigatório
+  user_id?: string; // UUID do usuário em auth.users — vínculo do login
+  password?: string; // ANTIGO, não usar: senha em texto claro (só migração).
+  // --- Andamento do projeto: informação PRIVADA, só o cliente vê na
+  // Área do Cliente. Fica na linha do cliente (tabela sem leitura
+  // pública) justamente para não vazar no site público — a tabela
+  // projects tem leitura pública, então nada disso pode morar lá.
+  stage?: string; // etapa atual (ex.: "Projeto executivo")
+  progress?: number; // andamento em % (0–100) — barra na área do cliente
+  currentWork?: string; // o que está sendo feito agora
+  nextSteps?: string; // próximos passos
+  forecast?: string; // previsão (ex.: "Entrega do executivo: 20/12")
+  progressUpdatedAt?: string; // ISO — carimbado ao salvar no /admin
 };
+
+/** Etapas sugeridas do projeto (o campo aceita texto livre também). */
+export const PROJECT_STAGES = [
+  "Estudo preliminar",
+  "Anteprojeto",
+  "Projeto legal (aprovação na prefeitura)",
+  "Projeto executivo",
+  "Orçamentos e contratações",
+  "Obra — fundação e estrutura",
+  "Obra — alvenaria e instalações",
+  "Obra — acabamentos",
+  "Entrega e pós-obra",
+];
 
 export const seedProjects = projectsSeed as Project[];
 export const seedClients = clientsSeed as Client[];
@@ -92,7 +121,21 @@ function normalizeProject(p: Project): Project {
 }
 
 function normalizeClient(c: Client): Client {
-  return { ...c, password: c.password ?? "" };
+  const progress =
+    typeof c.progress === "number" && !Number.isNaN(c.progress)
+      ? Math.min(100, Math.max(0, Math.round(c.progress)))
+      : undefined;
+  return {
+    ...c,
+    email: (c.email ?? "").trim().toLowerCase(),
+    user_id: c.user_id ? String(c.user_id) : undefined,
+    stage: c.stage?.trim() || undefined,
+    progress,
+    currentWork: c.currentWork?.trim() || undefined,
+    nextSteps: c.nextSteps?.trim() || undefined,
+    forecast: c.forecast?.trim() || undefined,
+    progressUpdatedAt: c.progressUpdatedAt || undefined,
+  };
 }
 
 export function loadProjects(): Project[] {
@@ -146,13 +189,23 @@ function normalizeProjectRow(row: Record<string, unknown>): Project {
   });
 }
 
-function normalizeClientRow(row: Record<string, unknown>): Client {
+export function normalizeClientRow(row: Record<string, unknown>): Client {
   return normalizeClient({
     id: String(row.id ?? ""),
     name: String(row.name ?? ""),
     project: String(row.project ?? ""),
     driveUrl: String(row.driveUrl ?? ""),
-    password: String(row.password ?? ""),
+    email: String(row.email ?? ""),
+    user_id: row.user_id ? String(row.user_id) : undefined,
+    stage: row.stage ? String(row.stage) : undefined,
+    progress:
+      row.progress === null || row.progress === undefined || row.progress === ""
+        ? undefined
+        : Number(row.progress),
+    currentWork: row.currentWork ? String(row.currentWork) : undefined,
+    nextSteps: row.nextSteps ? String(row.nextSteps) : undefined,
+    forecast: row.forecast ? String(row.forecast) : undefined,
+    progressUpdatedAt: row.progressUpdatedAt ? String(row.progressUpdatedAt) : undefined,
   });
 }
 
@@ -208,7 +261,17 @@ function clientToRow(c: Client): Record<string, unknown> {
     name: c.name,
     project: c.project,
     driveUrl: c.driveUrl,
-    password: c.password ?? "",
+    email: (c.email ?? "").trim().toLowerCase(),
+    user_id: c.user_id || null,
+    stage: c.stage?.trim() || null,
+    progress:
+      typeof c.progress === "number" && !Number.isNaN(c.progress)
+        ? Math.min(100, Math.max(0, Math.round(c.progress)))
+        : null,
+    currentWork: c.currentWork?.trim() || null,
+    nextSteps: c.nextSteps?.trim() || null,
+    forecast: c.forecast?.trim() || null,
+    progressUpdatedAt: c.progressUpdatedAt || null,
   };
 }
 

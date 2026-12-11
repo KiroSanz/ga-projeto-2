@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { loadProjectsAsync, seedProjects, type Project } from "@/lib/data";
 import { ProjectCard } from "@/components/ProjectCard";
@@ -38,9 +39,8 @@ export default function Home() {
 
   return (
     <div>
-      <section className="relative">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/img/hero.jpg" alt="Projeto de arquitetura" className="w-full h-[420px] object-cover" />
+      <section className="relative h-[420px]">
+        <Image src="/img/hero.jpg" alt="Projeto de arquitetura — GA Arquitetura e Interiores" fill priority sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white px-4" style={{ background: "rgba(43,33,28,0.45)" }}>
           <h1 className="text-3xl md:text-5xl font-bold max-w-2xl" style={{ fontFamily: "Poppins, sans-serif" }}>
             TRANSFORME SEU ESPAÇO COM EXCLUSIVIDADE
@@ -68,8 +68,7 @@ export default function Home() {
       </section>
 
       <section id="sobre" className="max-w-6xl mx-auto px-4 py-8 grid md:grid-cols-2 gap-8 items-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/img/giovanna.jpg" alt="Giovanna Albuquerque" className="w-full max-w-sm mx-auto rounded-xl object-cover" />
+        <Image src="/img/giovanna.jpg" alt="Giovanna Albuquerque, arquiteta" width={600} height={750} sizes="(max-width: 768px) 100vw, 400px" className="w-full max-w-sm mx-auto rounded-xl object-cover" loading="lazy" />
         <div>
           <h2 className="text-3xl font-bold" style={{ fontFamily: "Poppins, sans-serif" }}>Sobre mim</h2>
           <p className="mt-3">

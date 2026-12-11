@@ -1,15 +1,1 @@
-[
-  {
-    "driveUrl": "https://drive.google.com/drive/folders/EXEMPLO-MW",
-    "id": "cliente-mw",
-    "name": "Família MW (EXEMPLO)",
-    "project": "Residência MW"
-  },
-  {
-    "driveUrl": "https://drive.google.com/drive/folders/EXEMPLO-OTICA",
-    "id": "cliente-otica",
-    "name": "Ótica Conexão dos Óculos (EXEMPLO)",
-    "project": "Ótica Conexão dos Óculos",
-    "password": "teste123"
-  }
-]
+[{"currentWork":"Detalhamento da cozinha e dos banheiros, com paginação de revestimentos e pontos elétricos.","driveUrl":"https://drive.google.com/drive/folders/EXEMPLO-MW","email":"familia-mw@exemplo.com","forecast":"Entrega do projeto executivo: 20/12","id":"cliente-mw","name":"Família MW (EXEMPLO)","nextSteps":"Reunião de aprovação do executivo e início dos orçamentos com construtoras.","progress":65,"project":"Residência MW","stage":"Projeto executivo"},{"currentWork":"Instalação da marcenaria do balcão e da vitrine; pintura final da fachada.","driveUrl":"https://drive.google.com/drive/folders/EXEMPLO-OTICA","email":"otica@exemplo.com","forecast":"Inauguração prevista: 10/01","id":"cliente-otica","name":"Ótica Conexão dos Óculos (EXEMPLO)","nextSteps":"Vistoria final com a cliente e entrega das chaves.","progress":85,"project":"Ótica Conexão dos Óculos","stage":"Obra — acabamentos"}]

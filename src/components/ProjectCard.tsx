@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Project } from "@/lib/data";
 
@@ -5,8 +6,12 @@ export function ProjectCard({ project }: { project: Project }) {
   return (
     <article className="rounded-xl overflow-hidden shadow-md bg-white">
       <Link href={`/projetos/${project.slug}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={project.cover} alt={project.title} className="w-full h-56 object-cover" loading="lazy" />
+        {project.cover.startsWith("data:") ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={project.cover} alt={project.title} className="w-full h-56 object-cover" loading="lazy" />
+        ) : (
+          <Image src={project.cover} alt={project.title} width={800} height={450} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="w-full h-56 object-cover" loading="lazy" />
+        )}
       </Link>
       <div className="p-4">
         <span

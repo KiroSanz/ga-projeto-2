@@ -1,46 +1,66 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  loadClientsAsync, loadProjectsAsync, seedClients, seedProjects, STATUS_STYLE,
+  loadProjectsAsync, STATUS_STYLE,
   findLinkedProject, type Client, type Project,
 } from "@/lib/data";
+import { getClientSession, canAccessClient, fetchClientById, type ClientSession } from "@/lib/auth/client-auth";
+import { isAuthorizedAdmin } from "@/lib/auth/admin-auth";
+import ClientProgress from "@/components/ClientProgress";
 
 // Vista dedicada de um cliente: /clientes/[id]
+// PROTEGIDA — só abre para o dono daquele cliente (ou para o admin):
+//   - não logado → /clientes/login?next=/clientes/[id]
+//   - logado mas não é o dono → /clientes/me
 // Mostra os dados do cliente, o projeto vinculado (capa, descrição, status,
-// área, galeria) e o botão da pasta no Drive, com a explicação de que os
-// arquivos pesados (DWG, PDF) vivem no Drive e são atualizados lá.
-//
-// SENHA DO CLIENTE (SÓ PARA TESTE — NÃO É SEGURANÇA DE VERDADE):
-// Mesma regra da lista de /clientes: se o cliente tem senha, esta página
-// pede a senha antes de mostrar o projeto e o botão do Drive. A checagem é
-// só no navegador (client-side) e a senha fica em texto claro nos dados.
-// Em produção, troque por autenticação de verdade (Supabase Auth).
+// área, galeria) e o botão da pasta no Drive. Os arquivos pesados (DWG, PDF)
+// vivem no Drive e são atualizados lá.
 function ClienteDetalheConteudo() {
   const params = useParams<{ id: string }>();
-  const [client, setClient] = useState<Client | null>(
-    () => seedClients.find((c) => c.id === params.id) ?? null
-  );
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [client, setClient] = useState<Client | null>(null);
   const [project, setProject] = useState<Project | undefined>(undefined);
-  const [attempt, setAttempt] = useState("");
-  const [unlocked, setUnlocked] = useState(false);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     let alive = true;
-    Promise.all([loadClientsAsync(), loadProjectsAsync()]).then(([clients, projects]) => {
+    (async () => {
+      const session: ClientSession | null = await getClientSession();
       if (!alive) return;
-      const found = clients.find((c) => c.id === params.id) ?? null;
-      setClient(found);
-      if (found) {
-        setProject(findLinkedProject(found, projects));
-        setUnlocked(!found.password);
+      if (!session) {
+        router.replace(`/clientes/login?next=/clientes/${params.id}`);
+        return;
       }
-    });
-    return () => { alive = false; };
-  }, [params.id]);
+      // Admin pode ver qualquer cliente; cliente comum só o próprio.
+      const isAdmin = isAuthorizedAdmin(session.session);
+      if (!isAdmin) {
+        const allowed = await canAccessClient(session.user, params.id);
+        if (!alive) return;
+        if (!allowed) {
+          router.replace("/clientes/me");
+          return;
+        }
+      }
+      const [found, projects] = await Promise.all([
+        fetchClientById(params.id),
+        loadProjectsAsync(),
+      ]);
+      if (!alive) return;
+      setClient(found);
+      if (found) setProject(findLinkedProject(found, projects));
+      setLoading(false);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [params.id, router]);
+
+  if (loading) {
+    return <p className="max-w-4xl mx-auto px-4 py-12">Carregando…</p>;
+  }
 
   if (!client) {
     return (
@@ -51,8 +71,8 @@ function ClienteDetalheConteudo() {
         <p className="text-neutral-600 mt-2">
           Confira o nome na lista ou fale com o escritório pelo WhatsApp (15) 99792-5520.
         </p>
-        <Link href="/clientes" className="inline-block mt-4 font-bold underline" style={{ color: "#d56a40" }}>
-          ← Voltar para a Área do Cliente
+        <Link href="/clientes/me" className="inline-block mt-4 font-bold underline" style={{ color: "#d56a40" }}>
+          ← Voltar para a minha área
         </Link>
       </div>
     );
@@ -60,67 +80,18 @@ function ClienteDetalheConteudo() {
 
   const status = project?.status ?? "Concluído";
 
-  // Cliente com senha e ainda bloqueado: só mostra o campo de senha.
-  // O projeto e o link do Drive ficam escondidos até o desbloqueio.
-  if (!unlocked) {
-    return (
-      <div className="max-w-2xl mx-auto px-4 py-12">
-        <Link href="/clientes" className="font-bold" style={{ color: "#d56a40" }}>
-          ← Área do Cliente
-        </Link>
-        <h1 className="text-3xl font-bold mt-4" style={{ fontFamily: "Poppins, sans-serif" }}>
-          {client.name}
-        </h1>
-        <p className="text-neutral-600 mt-1">Projeto: {client.project}</p>
-        <div className="bg-white rounded-xl shadow p-6 mt-6">
-          <h2 className="font-bold">🔒 Esta área é protegida por senha</h2>
-          <p className="text-sm text-neutral-600 mt-1">
-            Digite a senha que o escritório passou para você para ver o seu projeto e abrir a sua pasta no Drive.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2 mt-4">
-            <input
-              type="password"
-              value={attempt}
-              onChange={(e) => setAttempt(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  if (attempt === (client.password ?? "")) { setUnlocked(true); setError(""); }
-                  else setError("Senha incorreta. Tente de novo.");
-                }
-              }}
-              placeholder="Digite a senha do cliente"
-              className="flex-1 px-3 py-2 rounded-lg border bg-white"
-            />
-            <button
-              onClick={() => {
-                if (attempt === (client.password ?? "")) { setUnlocked(true); setError(""); }
-                else setError("Senha incorreta. Tente de novo.");
-              }}
-              className="px-5 py-2 rounded-full font-bold text-white"
-              style={{ background: "#d56a40" }}
-            >
-              Entrar
-            </button>
-          </div>
-          {error && <p className="text-sm text-red-700 font-semibold mt-2">{error}</p>}
-          <p className="text-xs text-neutral-500 mt-3">
-            Senha de teste — peça a senha ao escritório. (Teste: esta checagem é só no navegador e não protege de verdade.)
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="max-w-4xl mx-auto px-4 py-12">
-      <Link href="/clientes" className="font-bold" style={{ color: "#d56a40" }}>
-        ← Área do Cliente
+      <Link href="/clientes/me" className="font-bold" style={{ color: "#d56a40" }}>
+        ← Minha área
       </Link>
 
       <h1 className="text-3xl md:text-4xl font-bold mt-4" style={{ fontFamily: "Poppins, sans-serif" }}>
         {client.name}
       </h1>
       <p className="text-neutral-600 mt-1">Projeto: <strong>{client.project}</strong></p>
+
+      <ClientProgress client={client} />
 
       {project ? (
         <>

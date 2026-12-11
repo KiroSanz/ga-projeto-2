@@ -9,7 +9,7 @@ import Link from "next/link";
 const LINKS = [
   { href: "/", label: "Home" },
   { href: "/projetos", label: "Projetos" },
-  { href: "/clientes", label: "Clientes" },
+  { href: "/clientes", label: "Área do Cliente" },
   { href: "/#formulario", label: "Contato" },
 ];
 

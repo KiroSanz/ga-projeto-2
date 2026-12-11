@@ -36,8 +36,10 @@ Para a versão de produção (teste local): `npm run build` e depois `npm start`
 | `/` | Home: hero + portfólio em destaque + Sobre + Contato |
 | `/projetos` | Lista de todos os projetos, com filtro Residencial / Comercial / Interiores |
 | `/projetos/[slug]` | Página de um projeto, com galeria de fotos |
-| `/clientes` | Área do Cliente redesenhada: cabeçalho com os 3 passos, busca por nome/projeto, cartões com foto, status e área do projeto vinculado, botão do Drive e “Ver meu projeto” |
-| `/clientes/[id]` | Vista dedicada de um cliente: projeto vinculado (capa, descrição, status, área, galeria) + seção da pasta no Drive |
+| `/clientes` | Área do Cliente: tela de boas-vindas — quem já está logado vai para `/clientes/me` |
+| `/clientes/login` | Login do cliente com e-mail + senha (Supabase Auth), com “Esqueci minha senha” |
+| `/clientes/me` | Dashboard do cliente logado: só o projeto dele + botão da pasta no Drive |
+| `/clientes/[id]` | Vista dedicada de um cliente, protegida: só o dono (ou o admin) abre |
 | `/admin` | Admin de teste: adicionar/editar/excluir projetos e clientes |
 
 ## Contato — formulário Formspree (igual ao site original)
@@ -69,43 +71,48 @@ A home termina com a seção **“RECEBA SEU ORÇAMENTO”** (`#formulario`, fun
 
 ## Como funciona a página do Cliente (/clientes)
 
-A `/clientes` foi redesenhada como uma “Área do Cliente” de verdade, com o
-mesmo visual do site (terracota `#d56a40`, creme, Poppins/Mulish):
+A `/clientes` é uma “Área do Cliente” com login de verdade (Supabase Auth),
+do jeito que a cliente pediu: tela de login antes de mostrar o projeto, e
+cada login mostra só o projeto daquele cliente.
 
-- **Cabeçalho + 3 passos:** 1) encontre seu nome, 2) abra sua pasta no Drive,
-  3) arquivos sempre atualizados (DWG, PDF, renders, plantas).
-- **Busca:** por nome do cliente ou nome do projeto, com contador de resultados.
-- **Cartão de cada cliente:** foto de capa do projeto vinculado, nome, projeto,
-  categoria, cidade/ano, **status** (selo colorido: Em projeto / Em andamento /
-  Concluído) e **área em m²** quando cadastrados. Sem projeto vinculado, aparece
-  um cartão neutro com o nome do projeto e o aviso de que a pasta no Drive já
-  está disponível.
-- **“Ver meu projeto”:** abre a vista dedicada `/clientes/[id]`, com capa,
-  descrição, status, área, galeria do projeto vinculado e uma seção escura
-  “Sua pasta no Google Drive”, explicando que DWG/PDFs vivem no Drive.
+- **`/clientes`:** tela de boas-vindas com os 3 passos (entrar com e-mail,
+  ver só o seu projeto, arquivos sempre atualizados). A lista de clientes
+  NÃO aparece mais aqui. Quem já está logado vai direto para `/clientes/me`.
+- **`/clientes/login`:** login com e-mail + senha. Tem “Esqueci minha senha”,
+  que manda o link de redefinição do Supabase por e-mail.
+- **`/clientes/me`:** dashboard do cliente logado — projeto vinculado (capa,
+  descrição, status, área, galeria) + seção escura “Sua pasta no Google Drive”.
+- **`/clientes/[id]`:** vista dedicada, protegida — não logado vai para o
+  login; logado mas não é o dono vai para `/clientes/me`. O admin pode ver
+  qualquer cliente.
 - **Vínculo cliente ↔ projeto:** o site procura o projeto pelo `clientName`
   cadastrado no /admin (campo “Cliente vinculado”); se não houver, procura um
   projeto cujo título seja igual ao campo “Projeto” do cliente
   (função `findLinkedProject` em `src/lib/data.ts`). Para vincular, basta
   preencher o “Cliente vinculado” no projeto, no /admin.
 
-### Senha do cliente — como testar
+### Como cadastrar um cliente (3 passos no Supabase + /admin)
 
-- No /admin, aba **Clientes**, cadastre o cliente com: nome, projeto, o **link da pasta dele
-  no Google Drive** (o link de pasta, tipo `https://drive.google.com/drive/folders/...`) e, se quiser, uma **senha**.
-- Em `/clientes`, o cliente busca o nome dele:
-  - **Sem senha:** o botão “Abrir minha pasta no Drive” aparece direto.
-  - **Com senha:** aparece um campo de senha; só depois de digitar a senha certa o botão do Drive aparece — e a vista “Ver meu projeto” (`/clientes/[id]`) também pede a senha antes de mostrar o projeto e o Drive.
-- **Teste pronto:** o cliente de exemplo **Ótica Conexão dos Óculos** já vem com senha de teste **`teste123`**. Abra `/clientes`, digite a senha nele (ou abra `/clientes/cliente-otica` direto) e veja o desbloqueio. O outro exemplo, **Família MW**, não tem senha e abre direto.
+1. No /admin, aba **Clientes**, cadastre o cliente com: nome, **e-mail**
+   (obrigatório — é o login dele), projeto e o **link da pasta dele no Google
+   Drive** (o link de pasta, tipo `https://drive.google.com/drive/folders/...`).
+2. No painel do Supabase, em **Authentication > Users > Add user**, crie o
+   usuário com o MESMO e-mail e uma senha. Marque “Auto Confirm User”.
+3. Em **Table Editor > clients**, cole o UID desse usuário (coluna UID em
+   Authentication > Users) na coluna `user_id` do cliente.
 - Como o link aponta para a **pasta** (e não para um arquivo copiado), tudo que
   o escritório mexer no Drive — DWG, PDF, renders, plantas — já aparece
   atualizado para o cliente, sem precisar tocar no site.
-- Os 2 clientes que vêm no projeto são **EXEMPLOS** com links falsos
-  (`EXEMPLO-MW`, `EXEMPLO-OTICA`). Troque pelos clientes reais no /admin.
+- Os 2 clientes que vêm no projeto são **EXEMPLOS** com links e e-mails falsos
+  (`EXEMPLO-MW`, `EXEMPLO-OTICA`, `@exemplo.com`). Troque pelos clientes reais no /admin.
 - Dica de privacidade: no Drive, deixe cada pasta compartilhada só com o
   cliente certo (ou “qualquer pessoa com o link”, se preferir).
-
-> ⚠️ **A senha do cliente é SÓ PARA TESTE e não protege de verdade.** A checagem é feita no navegador e a senha fica guardada em texto claro nos dados — qualquer pessoa que inspecionar o site vê a senha e o link. Ela serve só para demonstrar o fluxo e desencorajar acesso casual. Em produção, use login de verdade (Supabase Auth) e nunca guarde senha em texto claro.
+- Segurança: a tabela `clients` NÃO tem leitura pública (ver
+  `supabase/schema.sql`). Sem login, ninguém vê nome, e-mail nem link do Drive
+  de nenhum cliente; logado, cada cliente só enxerga a própria linha
+  (policy “Cliente vê próprio registro”); o admin vê todas.
+- A senha do cliente vive só no Supabase Auth. Nunca guarde senha em texto
+  claro na tabela `clients` (a coluna antiga `password` ficou só para migração).
 
 ## Dados de exemplo (seed)
 
@@ -119,7 +126,7 @@ Residência MW, Residência CL, Área Social LC, Quarto RP, Ótica Conexão dos
 ## Supabase — como ligar (projeto real já criado)
 
 O projeto Supabase do Icaro já existe (`Projeto KiroSanz`, URL pública
-`https://jkcsncueznjtachqykt.supabase.co`), as tabelas já foram criadas com
+`https://jkcsnucueznjtachqykt.supabase.co`), as tabelas já foram criadas com
 `supabase/schema.sql` e o bucket público `imagens` já foi criado. O código
 já está ligado ao Supabase — falta só preencher as chaves no PC e rodar o seed:
 
@@ -132,7 +139,7 @@ cp .env.example .env.local
 Edite o `.env.local` e preencha (pegue os valores em Supabase > Settings > API):
 
 ```
-NEXT_PUBLIC_SUPABASE_URL=https://jkcsncueznjtachqykt.supabase.co
+NEXT_PUBLIC_SUPABASE_URL=https://jkcsnucueznjtachqykt.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=sua-chave-anon-aqui
 ```
 
@@ -158,7 +165,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=sua-chave-anon-aqui
 1. Rode `npm run dev` e abra http://localhost:3000/admin.
 2. Com o Supabase configurado, aparece a tela **“Admin — Entrar”**. Entre com
    o e-mail e a senha do usuário admin criado em **Supabase > Authentication >
-   Users** (o Icaro já criou esse usuário).
+   Users** (o Icaro já criou esse usuário). O e-mail precisa estar na lista
+   `ADMIN_EMAILS` em `src/lib/auth/admin-auth.ts` — quem logar com outro
+   e-mail vê “Acesso negado”.
 3. Logado, o banner verde avisa “Conectado ao Supabase” e tudo que você
    salvar (projeto/cliente, criar/editar/excluir) vai para o banco — e aparece
    na home, em `/projetos` e em `/clientes` em qualquer navegador.
@@ -180,25 +189,30 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=sua-chave-anon-aqui
 
 ### 5. Como o site lê os dados agora
 
-- As páginas (`/`, `/projetos`, `/projetos/[slug]`, `/clientes`,
-  `/clientes/[id]`) tentam o Supabase primeiro (`loadProjectsAsync` /
-  `loadClientsAsync` em `src/lib/data.ts`); se não estiver configurado ou a
-  consulta falhar, caem para o seed JSON + localStorage.
+- As páginas públicas (`/`, `/projetos`, `/projetos/[slug]`) tentam o Supabase
+  primeiro (`loadProjectsAsync` em `src/lib/data.ts`); se não estiver
+  configurado ou a consulta falhar, caem para o seed JSON + localStorage.
+- As páginas de cliente (`/clientes/me`, `/clientes/[id]`) exigem login e
+  leem a linha do cliente logado (`src/lib/auth/client-auth.ts`).
 - O admin usa `saveProjectToSupabase` / `deleteProjectFromSupabase` (e os
-  equivalentes de cliente) quando está logado; sem login, salva só local.
-- A leitura pública do site usa a política RLS “Leitura pública”; a escrita
-  exige usuário autenticado (`auth.role() = 'authenticated'`).
+  equivalentes de cliente) quando está logado como admin autorizado; sem
+  login, salva só local.
+- RLS (ver `supabase/schema.sql`): projetos têm leitura pública; clientes
+  não — cada cliente só lê a própria linha (`auth.uid() = user_id`) e os
+  admins (`snhodeicaro@gmail.com` e `giovanna.arquitetando@gmail.com`) leem
+  todas. A escrita nas duas tabelas é só para os admins. Quem logar no /admin com outro e-mail vê “Acesso negado”
+  (a lista de admins vive em `src/lib/auth/admin-auth.ts`).
 
 ## O que ainda NÃO foi feito
 
-1. **Autenticação de cliente com Supabase Auth:** a senha do cliente continua
-   sendo só de teste (texto claro, checagem no navegador). Em produção, crie
-   uma conta por cliente no Supabase Auth e remova a coluna `password` da
-   tabela `clients` — nunca guarde senha em texto claro.
+1. **Rodar o `supabase/schema.sql` atualizado no painel** (SQL Editor) e
+   criar os usuários dos clientes em Authentication > Users, vinculando o
+   `user_id` de cada um na tabela `clients` (passo a passo no topo do
+   `supabase/schema.sql` e em “Como cadastrar um cliente” acima).
 2. **Publicar na Vercel** (plano gratuito) e apontar o domínio
    `arquitetagioalbuquerque.com.br` para lá — só quando o teste estiver
    aprovado. Na Vercel, cadastre as mesmas variáveis `NEXT_PUBLIC_SUPABASE_URL`
    e `NEXT_PUBLIC_SUPABASE_ANON_KEY` nas configurações do projeto.
-3. **Remover os dados de exemplo** (clientes com links `EXEMPLO-*` e senha
-   `teste123`) e cadastrar os clientes reais no /admin, com os links de Drive
+3. **Remover os dados de exemplo** (clientes com links `EXEMPLO-*` e e-mails
+   `@exemplo.com`) e cadastrar os clientes reais no /admin, com os links de Drive
    verdadeiros.

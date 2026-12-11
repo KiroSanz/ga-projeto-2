@@ -3,14 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  loadProjects, loadClients, loadProjectsAsync, loadClientsAsync,
+  loadProjectsAsync, loadClientsAsync,
   saveProjects, saveClients, saveProjectToSupabase, deleteProjectFromSupabase,
   saveClientToSupabase, deleteClientFromSupabase,
   resetAll, slugify,
-  seedProjects, seedClients, PROJECT_STATUSES, type Project, type Client, type ProjectStatus,
+  seedProjects, seedClients, PROJECT_STATUSES, PROJECT_STAGES, type Project, type Client, type ProjectStatus,
 } from "@/lib/data";
 import { hasSupabase, supabase, supabaseUrlPublic, uploadImageToStorage } from "@/lib/supabase";
 import { compressImage } from "@/lib/image";
+import { isAuthorizedAdmin } from "@/lib/auth/admin-auth";
 import type { Session } from "@supabase/supabase-js";
 
 const inputCls = "w-full px-3 py-2 rounded-lg border bg-white";
@@ -20,7 +21,7 @@ const emptyProject: Omit<Project, "id"> = {
   description: "", cover: "", gallery: [], featured: true, order: 99,
   status: "Em projeto", areaM2: undefined, clientName: "",
 };
-const emptyClient: Omit<Client, "id"> = { name: "", project: "", driveUrl: "", password: "" };
+const emptyClient: Omit<Client, "id"> = { name: "", project: "", driveUrl: "", email: "" };
 
 const STATUS_STYLE: Record<ProjectStatus, React.CSSProperties> = {
   "Em projeto": { background: "#b45309", color: "#fff" },
@@ -39,19 +40,26 @@ type Tab = "projetos" | "clientes" | "dados";
 
 // /admin — acesso SÓ pela URL, sem link no menu do site.
 // Layout: menu lateral com abas (Projetos / Clientes / Dados).
-// COM SUPABASE (.env.local preenchido) E LOGIN: o que você salvar vai para
-// as tabelas `projects`/`clients` do Supabase e aparece em todos os
+// COM SUPABASE (.env.local preenchido) E LOGIN DE ADMIN: o que você salvar
+// vai para as tabelas `projects`/`clients` do Supabase e aparece em todos os
 // navegadores; o upload de fotos vai para o Storage (bucket `imagens`).
 // SEM Supabase ou SEM login: tudo fica só no localStorage DESTE navegador
 // (modo local, com aviso na tela). Para deixar a mudança permanente no
 // código sem Supabase, use "Exportar JSON" na aba Dados.
-// A senha de cliente continua sendo só de teste (texto claro) — a
-// autenticação de cliente com Supabase Auth ainda NÃO foi feita.
+// LOGIN DE ADMIN: não basta estar logado — o e-mail precisa estar na lista
+// ADMIN_EMAILS em src/lib/auth/admin-auth.ts. Quem logar com outro e-mail
+// vê "Acesso negado" e não entra no painel.
+// LOGIN DO CLIENTE: é separado, em /clientes/login, com o usuário criado
+// em Authentication > Users e o user_id vinculado na tabela `clients`.
 export default function AdminPage() {
   const [tab, setTab] = useState<Tab>("projetos");
   const [projects, setProjects] = useState<Project[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // O formulário de projeto fica escondido até clicar em "＋ Novo projeto"
+  // (ou em "Editar") — antes ele ficava sempre aberto, com um monte de
+  // campos na tela, e a Giovanna achou confuso.
+  const [showProjectForm, setShowProjectForm] = useState(false);
   const [form, setForm] = useState(emptyProject);
   const [galleryText, setGalleryText] = useState("");
   const [uploadMsg, setUploadMsg] = useState("");
@@ -61,6 +69,10 @@ export default function AdminPage() {
   const [filterStatus, setFilterStatus] = useState("Todos");
   const [clientId, setClientId] = useState<string | null>(null);
   const [clientForm, setClientForm] = useState(emptyClient);
+  // Senha inicial para criar o login do cliente direto pelo /admin
+  // (via /api/admin/create-client). Vazio = não criar login agora.
+  const [clientPassword, setClientPassword] = useState("");
+  const [clientBusy, setClientBusy] = useState(false);
   const [msg, setMsg] = useState("");
   // Supabase Auth (admin): sessão do usuário logado, ou null.
   const [session, setSession] = useState<Session | null>(null);
@@ -68,10 +80,13 @@ export default function AdminPage() {
   const [authPassword, setAuthPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
+  const [resetMsg, setResetMsg] = useState("");
   // "Usar só local" quando o Supabase está configurado mas o admin opta
   // por não logar — aí nada vai para o Supabase (banner avisa).
   const [localOnly, setLocalOnly] = useState(false);
-  const isSupabaseActive = hasSupabase && session !== null && !localOnly;
+  // Só é admin de verdade quem logou E está na lista ADMIN_EMAILS.
+  const isAdmin = isAuthorizedAdmin(session);
+  const isSupabaseActive = hasSupabase && session !== null && !localOnly && isAdmin;
 
   useEffect(() => {
     let alive = true;
@@ -97,21 +112,47 @@ export default function AdminPage() {
     if (!supabase) return;
     setAuthBusy(true);
     setAuthError("");
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: authEmail.trim(),
       password: authPassword,
     });
     setAuthBusy(false);
     if (error) {
-      setAuthError("Não consegui entrar. Confira o e-mail e a senha do usuário admin criado no Supabase (Authentication > Users).");
+      // Mostra o motivo real do Supabase (ex.: "Invalid login credentials",
+      // "Email not confirmed", "Failed to fetch") em vez de uma mensagem
+      // genérica — foi a falta disso que escondeu o problema do login.
+      setAuthError(`Não consegui entrar (${error.message}). Confira o e-mail e a senha do usuário admin criado no Supabase (Authentication > Users).`);
       return;
     }
+    // Guarda a sessão direto da resposta do login, sem depender só do
+    // onAuthStateChange — senão o painel não abre e a tela de login fica
+    // pedindo a senha de novo (campo limpo, sem erro nenhum).
+    setSession(data.session);
     setLocalOnly(false);
     setAuthPassword("");
     const [p, c] = await Promise.all([loadProjectsAsync(), loadClientsAsync()]);
     setProjects(p);
     setClients(c);
     setMsg("✅ Login feito — agora o que você salvar vai para o Supabase.");
+  }
+
+  // "Esqueci minha senha" do admin: envia o e-mail de redefinição. O link
+  // do e-mail volta para o site e o AuthRedirect leva para
+  // /redefinir-senha, onde a nova senha é definida.
+  async function sendAdminReset() {
+    if (!supabase) return;
+    const email = authEmail.trim();
+    if (!email) {
+      setResetMsg("Digite seu e-mail no campo acima primeiro.");
+      return;
+    }
+    setResetMsg("");
+    const { error } = await supabase.auth.resetPasswordForEmail(email);
+    setResetMsg(
+      error
+        ? `Não consegui enviar o e-mail (${error.message}). Se for limite de envio, espera uns minutos e tenta de novo.`
+        : "E-mail enviado! Abre o link que chegou e defina a nova senha."
+    );
   }
 
   async function logoutAdmin() {
@@ -168,6 +209,7 @@ export default function AdminPage() {
 
   function startEditProject(p: Project) {
     setEditingId(p.id);
+    setShowProjectForm(true);
     setForm({ ...p, status: p.status ?? "Concluído", areaM2: p.areaM2, clientName: p.clientName ?? "" });
     setGalleryText(p.gallery.join("\n"));
     setMsg("");
@@ -176,6 +218,7 @@ export default function AdminPage() {
   }
   function resetProjectForm() {
     setEditingId(null);
+    setShowProjectForm(false);
     setForm(emptyProject);
     setGalleryText("");
     setUploadMsg("");
@@ -267,13 +310,79 @@ export default function AdminPage() {
 
   function startEditClient(c: Client) {
     setClientId(c.id);
-    setClientForm({ ...c, password: c.password ?? "" });
+    setClientForm({ ...c, email: c.email ?? "" });
+    setClientPassword("");
     setMsg("");
     setTab("clientes");
   }
   async function submitClient(e: React.FormEvent) {
     e.preventDefault();
-    const client: Client = { ...clientForm, id: clientId ?? `c-${Date.now()}`, password: (clientForm.password ?? "").trim() };
+    const email = (clientForm.email ?? "").trim().toLowerCase();
+    let userId = (clientForm.user_id ?? "").trim() || undefined;
+
+    // Criar o login do cliente direto pelo site (sem abrir o painel do
+    // Supabase): se uma senha inicial foi digitada e ainda não há login
+    // vinculado, chama a rota de servidor que cria o usuário no Auth já
+    // confirmado e devolve o UID para vincular aqui.
+    if (clientPassword && !userId) {
+      if (!session?.access_token) {
+        setMsg("⚠️ Para criar o login do cliente pelo site, entre como admin primeiro (sem login, só dá para salvar local).");
+        return;
+      }
+      if (clientPassword.length < 6) {
+        setMsg("⚠️ A senha inicial do cliente precisa ter pelo menos 6 caracteres.");
+        return;
+      }
+      setClientBusy(true);
+      try {
+        const res = await fetch("/api/admin/create-client", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({ email, password: clientPassword }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { userId?: string; error?: string };
+        if (!res.ok || !data.userId) {
+          setMsg(`⚠️ Não consegui criar o login do cliente: ${data.error ?? `erro ${res.status}`}`);
+          setClientBusy(false);
+          return;
+        }
+        userId = data.userId;
+      } catch {
+        setMsg("⚠️ Não consegui criar o login do cliente: falha de conexão com o servidor.");
+        setClientBusy(false);
+        return;
+      }
+      setClientBusy(false);
+    }
+
+    const hasProgressInfo = Boolean(
+      clientForm.stage?.trim() ||
+        typeof clientForm.progress === "number" ||
+        clientForm.currentWork?.trim() ||
+        clientForm.nextSteps?.trim() ||
+        clientForm.forecast?.trim()
+    );
+    const client: Client = {
+      ...clientForm,
+      id: clientId ?? `c-${Date.now()}`,
+      email,
+      user_id: userId,
+      stage: clientForm.stage?.trim() || undefined,
+      progress:
+        typeof clientForm.progress === "number" && !Number.isNaN(clientForm.progress)
+          ? Math.min(100, Math.max(0, Math.round(clientForm.progress)))
+          : undefined,
+      currentWork: clientForm.currentWork?.trim() || undefined,
+      nextSteps: clientForm.nextSteps?.trim() || undefined,
+      forecast: clientForm.forecast?.trim() || undefined,
+      // Carimba a data da atualização do andamento (aparece para o cliente).
+      progressUpdatedAt: hasProgressInfo
+        ? new Date().toISOString()
+        : clientForm.progressUpdatedAt,
+    };
     const next = clientId
       ? clients.map((c) => (c.id === clientId ? client : c))
       : [...clients, client];
@@ -284,6 +393,7 @@ export default function AdminPage() {
       : `✅ Cliente "${client.name}" salvo! Veja em /clientes.`);
     setClientId(null);
     setClientForm(emptyClient);
+    setClientPassword("");
   }
 
   function exportJson() {
@@ -309,12 +419,33 @@ export default function AdminPage() {
   // antes de mostrar as abas. O botão "Usar só local" libera as abas sem
   // login — aí nada vai para o Supabase (banner avisa). Sem Supabase
   // configurado, não há gate: o admin abre direto em modo local.
+  // Quem logou mas NÃO está na lista ADMIN_EMAILS vê "Acesso negado".
+  if (hasSupabase && session && !isAdmin && !localOnly) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4" style={{ background: "#f6f2ea" }}>
+        <div className="bg-white rounded-xl shadow p-6 w-full max-w-md">
+          <h1 className="text-2xl font-bold" style={{ fontFamily: "Poppins, sans-serif" }}>Acesso negado</h1>
+          <p className="text-sm text-neutral-600 mt-2">
+            Você entrou como <strong>{session.user.email}</strong>, mas esse e-mail não está
+            autorizado a administrar o site. Só os e-mails da lista ADMIN_EMAILS
+            (src/lib/auth/admin-auth.ts) entram no /admin.
+          </p>
+          <button
+            className="w-full mt-5 px-5 py-2 rounded-full font-bold text-white"
+            style={{ background: "#d56a40" }}
+            onClick={() => void logoutAdmin()}
+          >
+            Sair e entrar com outro e-mail
+          </button>
+          <p className="text-center mt-4 text-sm"><Link href="/" className="font-bold underline" style={{ color: "#d56a40" }}>← Voltar pro site</Link></p>
+        </div>
+      </div>
+    );
+  }
   if (hasSupabase && !session && !localOnly) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4" style={{ background: "#f6f2ea" }}>
         <div className="bg-white rounded-xl shadow p-6 w-full max-w-md">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/img/logo.png" alt="GA Arquitetura e Interiores" className="h-12 w-auto" />
           <h1 className="text-2xl font-bold mt-4" style={{ fontFamily: "Poppins, sans-serif" }}>Admin — Entrar</h1>
           <p className="text-sm text-neutral-600 mt-1">
             Entre com o usuário admin criado no Supabase (Authentication &gt; Users).
@@ -331,6 +462,14 @@ export default function AdminPage() {
             </button>
           </form>
           <button
+            type="button"
+            className="w-full mt-3 text-sm font-bold underline"
+            onClick={() => void sendAdminReset()}
+          >
+            Esqueci minha senha
+          </button>
+          {resetMsg && <p className="text-sm mt-2 p-2 rounded bg-green-100 font-semibold">{resetMsg}</p>}
+          <button
             className="w-full mt-3 px-5 py-2 rounded-full border font-bold"
             onClick={() => { setLocalOnly(true); setMsg("Modo local: sem login, o que você salvar fica só neste navegador e NÃO vai para o Supabase."); }}
           >
@@ -346,10 +485,6 @@ export default function AdminPage() {
     <div className="min-h-screen flex flex-col md:flex-row" style={{ background: "#f6f2ea" }}>
       {/* Menu lateral */}
       <aside className="md:w-64 shrink-0 p-4 md:p-6 text-white" style={{ background: "#2b211c" }}>
-        <Link href="/" className="block">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/img/logo.png" alt="GA Arquitetura e Interiores" className="h-12 w-auto bg-white rounded-lg p-1" />
-        </Link>
         <p className="mt-3 font-bold" style={{ fontFamily: "Poppins, sans-serif" }}>Painel Admin</p>
         <p className="text-xs opacity-70">GA Arquitetura e Interiores</p>
 
@@ -366,6 +501,17 @@ export default function AdminPage() {
             </button>
           ))}
         </nav>
+
+        {/* Sair no celular: o bloco "Logado como / Sair" abaixo só aparece
+            no desktop (hidden md:block), então no mobile não havia como sair. */}
+        {hasSupabase && session ? (
+          <button
+            className="md:hidden mt-4 px-4 py-2 rounded-lg font-bold underline text-left"
+            onClick={() => void logoutAdmin()}
+          >
+            Sair ({session.user.email})
+          </button>
+        ) : null}
 
         <div className="hidden md:block mt-8 text-xs opacity-70">
           <p>{projects.filter((p) => p.featured).length} projetos em destaque na home</p>
@@ -408,54 +554,89 @@ export default function AdminPage() {
               <div className="bg-white rounded-xl shadow px-4 py-3"><strong className="text-2xl">{projects.filter((p) => p.featured).length}</strong><p className="text-sm text-neutral-600">na home</p></div>
               <div className="bg-white rounded-xl shadow px-4 py-3"><strong className="text-2xl">{projects.filter((p) => (p.status ?? "Concluído") === "Em andamento").length}</strong><p className="text-sm text-neutral-600">em andamento</p></div>
             </div>
-            <form onSubmit={submitProject} className="bg-white rounded-xl shadow p-5 mt-6 grid gap-3">
-              <input className={inputCls} placeholder="Título * (ex.: Residência MW)" value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })} required />
-              <div className="grid sm:grid-cols-3 gap-3">
-                <input className={inputCls} placeholder="Slug (auto se vazio: residencia-mw)" value={form.slug}
-                  onChange={(e) => setForm({ ...form, slug: e.target.value })} />
-                <select className={inputCls} value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                  <option>Residencial</option><option>Comercial</option><option>Interiores</option>
-                </select>
-                <input className={inputCls} placeholder="Ordem (1, 2, 3…)" type="number" value={form.order}
-                  onChange={(e) => setForm({ ...form, order: Number(e.target.value) })} />
-              </div>
-              <div className="grid sm:grid-cols-3 gap-3">
-                <select className={inputCls} value={form.status ?? "Concluído"}
-                  onChange={(e) => setForm({ ...form, status: e.target.value as ProjectStatus })}>
-                  {PROJECT_STATUSES.map((s) => (<option key={s}>{s}</option>))}
-                </select>
-                <input className={inputCls} placeholder="Área (m²)" type="number" min={0} step="0.01"
-                  value={form.areaM2 ?? ""}
-                  onChange={(e) => setForm({ ...form, areaM2: e.target.value === "" ? undefined : Number(e.target.value) })} />
-                <input className={inputCls} placeholder="Cliente vinculado (opcional)" list="clientes-existentes"
-                  value={form.clientName ?? ""}
-                  onChange={(e) => setForm({ ...form, clientName: e.target.value })} />
-                <datalist id="clientes-existentes">
-                  {clients.map((c) => (<option key={c.id} value={c.name} />))}
-                </datalist>
-              </div>
-              <div className="grid sm:grid-cols-2 gap-3">
-                <input className={inputCls} placeholder="Cidade/UF (ex.: Sorocaba/SP)" value={form.location}
-                  onChange={(e) => setForm({ ...form, location: e.target.value })} />
-                <input className={inputCls} placeholder="Ano" type="number" value={form.year}
-                  onChange={(e) => setForm({ ...form, year: Number(e.target.value) })} />
-              </div>
-              <textarea className={inputCls} rows={3} placeholder="Descrição do projeto" value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })} />
-              <input className={inputCls} placeholder="URL da capa (ex.: /img/mw-1.jpg — depois, URL do Supabase Storage)" value={form.cover}
-                onChange={(e) => setForm({ ...form, cover: e.target.value })} />
+            {!showProjectForm ? (
+              <button
+                type="button"
+                className="mt-6 px-6 py-3 rounded-full font-bold text-white text-lg"
+                style={{ background: "#d56a40" }}
+                onClick={() => { resetProjectForm(); setShowProjectForm(true); }}
+              >
+                ＋ Novo projeto
+              </button>
+            ) : (
+            <form onSubmit={submitProject} className="bg-white rounded-xl shadow p-5 mt-6 grid gap-4">
+              <h2 className="text-lg font-bold">{editingId ? "Editar projeto" : "Novo projeto"}</h2>
 
+              {/* 1. O projeto — só o essencial; slug e ordem são automáticos. */}
               <div>
-                <label className="font-semibold text-sm">Enviar fotos do computador</label>
+                <p className="text-sm font-bold uppercase tracking-wide" style={{ color: "#d56a40" }}>1. O projeto</p>
+                <label className="block text-sm font-semibold mt-3">Título *</label>
+                <input className={inputCls} placeholder="ex.: Residência MW" value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+                <div className="grid sm:grid-cols-2 gap-3 mt-3">
+                  <div>
+                    <label className="block text-sm font-semibold">Categoria</label>
+                    <select className={inputCls} value={form.category}
+                      onChange={(e) => setForm({ ...form, category: e.target.value })}>
+                      <option>Residencial</option><option>Comercial</option><option>Interiores</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold">Status</label>
+                    <select className={inputCls} value={form.status ?? "Concluído"}
+                      onChange={(e) => setForm({ ...form, status: e.target.value as ProjectStatus })}>
+                      {PROJECT_STATUSES.map((s) => (<option key={s}>{s}</option>))}
+                    </select>
+                  </div>
+                </div>
+                <div className="grid sm:grid-cols-3 gap-3 mt-3">
+                  <div>
+                    <label className="block text-sm font-semibold">Cidade/UF</label>
+                    <input className={inputCls} placeholder="ex.: Sorocaba/SP" value={form.location}
+                      onChange={(e) => setForm({ ...form, location: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold">Ano</label>
+                    <input className={inputCls} placeholder="ex.: 2026" type="number" value={form.year}
+                      onChange={(e) => setForm({ ...form, year: Number(e.target.value) })} />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold">Área (m²)</label>
+                    <input className={inputCls} placeholder="ex.: 180" type="number" min={0} step="0.01"
+                      value={form.areaM2 ?? ""}
+                      onChange={(e) => setForm({ ...form, areaM2: e.target.value === "" ? undefined : Number(e.target.value) })} />
+                  </div>
+                </div>
+                <label className="block text-sm font-semibold mt-3">Descrição</label>
+                <textarea className={inputCls} rows={3} placeholder="Conte um pouco sobre o projeto…" value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })} />
+              </div>
+
+              {/* 2. Cliente — lista de verdade, em vez de digitar o nome. */}
+              <div>
+                <p className="text-sm font-bold uppercase tracking-wide" style={{ color: "#d56a40" }}>2. Cliente</p>
+                <label className="block text-sm font-semibold mt-3">Vincular a um cliente</label>
+                <select className={inputCls} value={form.clientName ?? ""}
+                  onChange={(e) => setForm({ ...form, clientName: e.target.value })}>
+                  <option value="">Nenhum — projeto sem cliente</option>
+                  {clients.map((c) => (<option key={c.id} value={c.name}>{c.name}</option>))}
+                </select>
+                <p className="text-xs text-neutral-500 mt-1">
+                  O cliente vinculado vê este projeto quando entrar na Área do Cliente.{" "}
+                  <button type="button" className="underline font-semibold" onClick={() => setTab("clientes")}>
+                    Cadastrar um cliente novo
+                  </button>
+                </p>
+              </div>
+
+              {/* 3. Fotos — a primeira vira a capa; sem campo de URL. */}
+              <div>
+                <p className="text-sm font-bold uppercase tracking-wide" style={{ color: "#d56a40" }}>3. Fotos</p>
+                <label className="block text-sm font-semibold mt-3">Enviar fotos do computador</label>
                 <input ref={fileInputRef} type="file" accept="image/*" multiple
                   className="block mt-1 w-full text-sm" onChange={handleUpload} />
                 <p className="text-xs text-neutral-500 mt-1">
-                  As fotos são comprimidas automaticamente (máx. 1600 px, JPEG) antes de enviar — não precisa comprimir à mão.{" "}
-                  {isSupabaseActive
-                    ? "Upload para o Supabase Storage (bucket imagens, máx. 10 MB cada) — a galeria guarda a URL pública."
-                    : "Sem Supabase / sem login: as fotos ficam como data URL no navegador (máx. 2 MB cada, limite total ~5 MB no localStorage)."}
+                  As fotos são comprimidas automaticamente — não precisa comprimir à mão. A primeira foto vira a capa do projeto.
                 </p>
                 {uploadMsg && <p className="text-sm mt-2 p-2 rounded bg-amber-50">{uploadMsg}</p>}
                 {galleryList.length > 0 && (
@@ -473,25 +654,22 @@ export default function AdminPage() {
                 )}
               </div>
 
-              <textarea className={inputCls} rows={4} placeholder={"Galeria — uma URL de foto por linha (ex.: /img/mw-1.jpg). Fotos enviadas aparecem aqui como data URL."}
-                value={galleryText} onChange={(e) => setGalleryText(e.target.value)} />
               <label className="flex items-center gap-2 font-semibold">
                 <input type="checkbox" checked={form.featured}
                   onChange={(e) => setForm({ ...form, featured: e.target.checked })} />
-                Aparece na home (destaque)
+                Mostrar na home (destaque)
               </label>
               <div className="flex gap-3">
                 <button type="submit" className={btnPrimary} style={{ background: "#d56a40" }}>
                   {editingId ? "Salvar alterações" : "Adicionar projeto"}
                 </button>
-                {editingId && (
-                  <button type="button" className="px-5 py-2 rounded-full border font-bold"
-                    onClick={resetProjectForm}>
-                    Cancelar
-                  </button>
-                )}
+                <button type="button" className="px-5 py-2 rounded-full border font-bold"
+                  onClick={resetProjectForm}>
+                  Cancelar
+                </button>
               </div>
             </form>
+            )}
 
             <div className="bg-white rounded-xl shadow p-4 mt-6 grid sm:grid-cols-3 gap-3">
               <input className={inputCls} placeholder="Buscar por título, cidade ou cliente…" value={search}
@@ -544,21 +722,88 @@ export default function AdminPage() {
             <form onSubmit={submitClient} className="bg-white rounded-xl shadow p-5 mt-4 grid gap-3">
               <input className={inputCls} placeholder="Nome do cliente * (ex.: Família Silva)" value={clientForm.name}
                 onChange={(e) => setClientForm({ ...clientForm, name: e.target.value })} required />
-              <input className={inputCls} placeholder="Projeto (ex.: Residência Silva)" value={clientForm.project}
-                onChange={(e) => setClientForm({ ...clientForm, project: e.target.value })} />
+              <input className={inputCls} type="email" placeholder="E-mail do cliente * (é o login dele — tem que ser igual ao do Supabase Auth)" value={clientForm.email ?? ""}
+                onChange={(e) => setClientForm({ ...clientForm, email: e.target.value })} required />
+              <label className="block text-sm font-semibold">Projeto vinculado</label>
+              <select className={inputCls} value={clientForm.project}
+                onChange={(e) => setClientForm({ ...clientForm, project: e.target.value })}>
+                <option value="">Nenhum — sem projeto vinculado</option>
+                {projects.map((p) => (<option key={p.id} value={p.title}>{p.title}</option>))}
+              </select>
+              <p className="text-xs text-neutral-500 mt-1">
+                É este projeto que aparece quando o cliente entrar na Área do Cliente.
+              </p>
               <input className={inputCls} placeholder="Link da pasta no Google Drive * (https://drive.google.com/drive/folders/...)" value={clientForm.driveUrl}
                 onChange={(e) => setClientForm({ ...clientForm, driveUrl: e.target.value })} required />
-              <input className={inputCls} type="password" autoComplete="new-password"
-                placeholder="Senha do cliente (opcional — só para teste; deixe em branco para acesso direto)"
-                value={clientForm.password ?? ""}
-                onChange={(e) => setClientForm({ ...clientForm, password: e.target.value })} />
+              <div className="border-t pt-4 mt-2">
+                <p className="text-sm font-bold">Andamento do projeto — só o cliente vê 🔒</p>
+                <p className="text-xs text-neutral-500 mt-1">
+                  Estas informações aparecem só na Área do Cliente, depois do login.
+                  Não vão para o site público. Preencha só o que quiser mostrar.
+                </p>
+              </div>
+              <label className="block text-sm font-semibold">Etapa atual</label>
+              <input className={inputCls} list="project-stages" placeholder="Ex.: Projeto executivo (escolha ou digite a sua)"
+                value={clientForm.stage ?? ""}
+                onChange={(e) => setClientForm({ ...clientForm, stage: e.target.value })} />
+              <datalist id="project-stages">
+                {PROJECT_STAGES.map((s) => (<option key={s} value={s} />))}
+              </datalist>
+              <label className="block text-sm font-semibold">Andamento (%)</label>
+              <div className="flex items-center gap-3">
+                <input type="range" min={0} max={100} step={5} className="flex-1"
+                  value={clientForm.progress ?? 0}
+                  onChange={(e) => setClientForm({ ...clientForm, progress: Number(e.target.value) })} />
+                <input className="w-20 px-3 py-2 rounded-lg border bg-white" type="number" min={0} max={100}
+                  placeholder="—"
+                  value={clientForm.progress ?? ""}
+                  onChange={(e) => setClientForm({
+                    ...clientForm,
+                    progress: e.target.value === "" ? undefined : Number(e.target.value),
+                  })} />
+                <span className="text-sm font-bold">%</span>
+              </div>
+              <p className="text-xs text-neutral-500 mt-1">
+                Deixe o número vazio para não mostrar a barra de progresso.
+              </p>
+              <label className="block text-sm font-semibold">O que está sendo feito agora</label>
+              <textarea className={inputCls} rows={3} placeholder="Ex.: Detalhamento da cozinha e dos banheiros, paginação de revestimentos…"
+                value={clientForm.currentWork ?? ""}
+                onChange={(e) => setClientForm({ ...clientForm, currentWork: e.target.value })} />
+              <label className="block text-sm font-semibold">Próximos passos</label>
+              <textarea className={inputCls} rows={3} placeholder="Ex.: Reunião de aprovação e início dos orçamentos com construtoras…"
+                value={clientForm.nextSteps ?? ""}
+                onChange={(e) => setClientForm({ ...clientForm, nextSteps: e.target.value })} />
+              <label className="block text-sm font-semibold">Previsão</label>
+              <input className={inputCls} placeholder="Ex.: Entrega do projeto executivo: 20/12"
+                value={clientForm.forecast ?? ""}
+                onChange={(e) => setClientForm({ ...clientForm, forecast: e.target.value })} />
+              {!clientForm.user_id && (
+                <>
+                  <label className="block text-sm font-semibold">Senha inicial do cliente</label>
+                  <input className={inputCls} type="password" placeholder="Defina uma senha para o cliente entrar (mín. 6 caracteres)"
+                    value={clientPassword}
+                    onChange={(e) => setClientPassword(e.target.value)}
+                    autoComplete="new-password" />
+                  <p className="text-xs text-neutral-500 mt-1">
+                    Preenchendo aqui, o login do cliente é criado na hora, direto pelo site —
+                    sem precisar abrir o painel do Supabase. Depois é só passar o e-mail e
+                    essa senha para o cliente (ele pode trocar pelo “Esqueci minha senha”).
+                  </p>
+                </>
+              )}
+              <label className="block text-sm font-semibold">ID do login (user_id)</label>
+              <input className={inputCls} placeholder="Cole aqui o UID do usuário no Supabase Auth (opcional — sem ele o cliente não entra)"
+                value={clientForm.user_id ?? ""}
+                onChange={(e) => setClientForm({ ...clientForm, user_id: e.target.value })} />
               <p className="text-xs text-neutral-500">
-                ⚠️ Senha de teste: ela fica guardada em texto claro no navegador e NÃO protege de verdade.
-                Em produção, use login de verdade (Supabase Auth) — veja o README.
+                🔑 O campo acima é só para quando o login já foi criado no painel do Supabase
+                (Authentication &gt; Users): aí é só colar o UID dele aqui. Se você preencher a
+                senha inicial, o vínculo é feito automaticamente ao salvar.
               </p>
               <div className="flex gap-3">
-                <button type="submit" className={btnPrimary} style={{ background: "#d56a40" }}>
-                  {clientId ? "Salvar alterações" : "Adicionar cliente"}
+                <button type="submit" disabled={clientBusy} className={btnPrimary} style={{ background: "#d56a40" }}>
+                  {clientBusy ? "Criando login…" : clientId ? "Salvar alterações" : "Adicionar cliente"}
                 </button>
                 {clientId && (
                   <button type="button" className="px-5 py-2 rounded-full border font-bold"
@@ -571,7 +816,7 @@ export default function AdminPage() {
             <ul className="mt-4 grid gap-2">
               {clients.map((c) => (
                 <li key={c.id} className="bg-white rounded-lg shadow px-4 py-3 flex items-center justify-between gap-3">
-                  <span><strong>{c.name}</strong> <span className="text-neutral-500 text-sm">— {c.project}{c.password ? " • 🔒 com senha" : ""}</span></span>
+                  <span><strong>{c.name}</strong> <span className="text-neutral-500 text-sm">— {c.project}{c.email ? ` • ${c.email}` : ""}{c.user_id ? " • 🔗 login vinculado" : " • ⚠️ sem user_id"}{c.stage ? ` • ${c.stage}` : ""}{typeof c.progress === "number" ? ` • ${c.progress}%` : ""}</span></span>
                   <span className="flex gap-2 shrink-0">
                     <a href={c.driveUrl} target="_blank" rel="noreferrer" className="font-bold underline">Drive ↗</a>
                     <button className="font-bold underline" onClick={() => startEditClient(c)}>Editar</button>
