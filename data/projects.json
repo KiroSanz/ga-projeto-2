@@ -17,7 +17,8 @@
     "title": "Residência MW",
     "year": 2024,
     "status": "Concluído",
-    "clientName": "Família MW (EXEMPLO)"
+    "clientName": "Família MW (EXEMPLO)",
+    "showPublic": true
   },
   {
     "category": "Residencial",
@@ -36,7 +37,8 @@
     "slug": "residencia-cl",
     "title": "Residência CL",
     "year": 2024,
-    "status": "Concluído"
+    "status": "Concluído",
+    "showPublic": true
   },
   {
     "category": "Interiores",
@@ -55,7 +57,8 @@
     "slug": "area-social-lc",
     "title": "Área Social LC",
     "year": 2024,
-    "status": "Concluído"
+    "status": "Concluído",
+    "showPublic": true
   },
   {
     "category": "Interiores",
@@ -73,7 +76,8 @@
     "slug": "quarto-rp",
     "title": "Quarto RP",
     "year": 2023,
-    "status": "Concluído"
+    "status": "Concluído",
+    "showPublic": true
   },
   {
     "category": "Comercial",
@@ -93,7 +97,8 @@
     "title": "Ótica Conexão dos Óculos",
     "year": 2025,
     "status": "Concluído",
-    "clientName": "Ótica Conexão dos Óculos (EXEMPLO)"
+    "clientName": "Ótica Conexão dos Óculos (EXEMPLO)",
+    "showPublic": true
   },
   {
     "category": "Interiores",
@@ -111,7 +116,8 @@
     "slug": "quarto-va",
     "title": "Quarto VA",
     "year": 2023,
-    "status": "Concluído"
+    "status": "Concluído",
+    "showPublic": true
   },
   {
     "category": "Comercial",
@@ -130,7 +136,8 @@
     "slug": "tabelionato-carvalho",
     "title": "Tabelionato Carvalho",
     "year": 2025,
-    "status": "Concluído"
+    "status": "Concluído",
+    "showPublic": true
   },
   {
     "category": "Residencial",
@@ -149,7 +156,8 @@
     "slug": "residencia-cavalcante",
     "title": "Residência Cavalcante",
     "year": 2025,
-    "status": "Concluído"
+    "status": "Concluído",
+    "showPublic": true
   },
   {
     "category": "Interiores",
@@ -168,6 +176,7 @@
     "slug": "residencia-vb",
     "title": "Residência VB",
     "year": 2025,
-    "status": "Concluído"
+    "status": "Concluído",
+    "showPublic": true
   }
 ]

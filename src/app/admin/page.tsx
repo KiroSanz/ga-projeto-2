@@ -7,7 +7,7 @@ import {
   saveProjects, saveClients, saveProjectToSupabase, deleteProjectFromSupabase,
   saveClientToSupabase, deleteClientFromSupabase,
   resetAll, slugify,
-  seedProjects, seedClients, PROJECT_STATUSES, PROJECT_STAGES, type Project, type Client, type ProjectStatus,
+  seedProjects, seedClients, PROJECT_STATUSES, PROJECT_STAGES, isPublicProject, type Project, type Client, type ProjectStatus,
 } from "@/lib/data";
 import { hasSupabase, supabase, supabaseUrlPublic, uploadImageToStorage } from "@/lib/supabase";
 import { compressImage } from "@/lib/image";
@@ -18,8 +18,8 @@ const inputCls = "w-full px-3 py-2 rounded-lg border bg-white";
 const btnPrimary = "px-5 py-2 rounded-full font-bold text-white";
 const emptyProject: Omit<Project, "id"> = {
   slug: "", title: "", category: "Interiores", location: "", year: new Date().getFullYear(),
-  description: "", cover: "", gallery: [], featured: true, order: 99,
-  status: "Em projeto", areaM2: undefined, clientName: "",
+  description: "", cover: "", gallery: [], featured: false, order: 99,
+  status: "Em projeto", areaM2: undefined, clientName: "", showPublic: false,
 };
 const emptyClient: Omit<Client, "id"> = { name: "", project: "", driveUrl: "", email: "" };
 
@@ -514,7 +514,7 @@ export default function AdminPage() {
         ) : null}
 
         <div className="hidden md:block mt-8 text-xs opacity-70">
-          <p>{projects.filter((p) => p.featured).length} projetos em destaque na home</p>
+          <p>{projects.filter((p) => p.featured && isPublicProject(p)).length} projetos em destaque na home</p>
           <p className="mt-2">Acesso só pela URL /admin — sem link no site.</p>
           {hasSupabase && session ? (
             <>
@@ -551,7 +551,7 @@ export default function AdminPage() {
           <section>
             <div className="flex flex-wrap gap-3 mt-4">
               <div className="bg-white rounded-xl shadow px-4 py-3"><strong className="text-2xl">{projects.length}</strong><p className="text-sm text-neutral-600">projetos</p></div>
-              <div className="bg-white rounded-xl shadow px-4 py-3"><strong className="text-2xl">{projects.filter((p) => p.featured).length}</strong><p className="text-sm text-neutral-600">na home</p></div>
+              <div className="bg-white rounded-xl shadow px-4 py-3"><strong className="text-2xl">{projects.filter((p) => p.featured && isPublicProject(p)).length}</strong><p className="text-sm text-neutral-600">na home</p></div>
               <div className="bg-white rounded-xl shadow px-4 py-3"><strong className="text-2xl">{projects.filter((p) => (p.status ?? "Concluído") === "Em andamento").length}</strong><p className="text-sm text-neutral-600">em andamento</p></div>
             </div>
             {!showProjectForm ? (
@@ -654,11 +654,34 @@ export default function AdminPage() {
                 )}
               </div>
 
-              <label className="flex items-center gap-2 font-semibold">
-                <input type="checkbox" checked={form.featured}
-                  onChange={(e) => setForm({ ...form, featured: e.target.checked })} />
-                Mostrar na home (destaque)
-              </label>
+              <div className="border-t pt-4 mt-2 grid gap-2">
+                <p className="text-sm font-bold">Onde este projeto aparece</p>
+                <label className="flex items-center gap-2 font-semibold">
+                  <input type="checkbox" checked={Boolean(form.showPublic)}
+                    onChange={(e) => setForm({
+                      ...form,
+                      showPublic: e.target.checked,
+                      // Sem aparecer no site, não tem como estar na home.
+                      featured: e.target.checked ? form.featured : false,
+                    })} />
+                  Aparecer no site público (lista de projetos e página do projeto)
+                </label>
+                <label className="flex items-center gap-2 font-semibold">
+                  <input type="checkbox" checked={form.featured}
+                    onChange={(e) => setForm({
+                      ...form,
+                      featured: e.target.checked,
+                      // Destaque na home implica aparecer no site.
+                      showPublic: e.target.checked ? true : form.showPublic,
+                    })} />
+                  Aparecer na home (destaque)
+                </label>
+                <p className="text-xs text-neutral-500">
+                  O projeto só aparece no site se estiver marcado aqui — independente
+                  do andamento (Em projeto, Em andamento ou Concluído). Sem marcação,
+                  ele fica fora do site público e só o cliente vê, na Área do Cliente.
+                </p>
+              </div>
               <div className="flex gap-3">
                 <button type="submit" className={btnPrimary} style={{ background: "#d56a40" }}>
                   {editingId ? "Salvar alterações" : "Adicionar projeto"}
@@ -698,7 +721,11 @@ export default function AdminPage() {
                       <span className="text-neutral-500 text-sm block">
                         {p.category} • {p.location}
                         {typeof p.areaM2 === "number" ? ` • ${p.areaM2} m²` : ""}
-                        {p.clientName ? ` • Cliente: ${p.clientName}` : ""} • {p.featured ? "na home" : "só em /projetos"}
+                        {p.clientName ? ` • Cliente: ${p.clientName}` : ""}
+                        {" • "}
+                        {isPublicProject(p)
+                          ? (p.featured ? "🌐 no site e na home" : "🌐 no site, fora da home")
+                          : "🔒 fora do site — só o cliente vê"}
                       </span>
                     </span>
                   </span>

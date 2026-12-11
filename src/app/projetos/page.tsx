@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { loadProjectsAsync, seedProjects, type Project } from "@/lib/data";
+import { loadProjectsAsync, seedProjects, isPublicProject, type Project } from "@/lib/data";
 import { ProjectCard } from "@/components/ProjectCard";
 
 const FILTERS = ["Todos", "Residencial", "Comercial", "Interiores"];
@@ -11,7 +11,10 @@ export default function ProjetosPage() {
   const [filter, setFilter] = useState("Todos");
   useEffect(() => { let alive = true; loadProjectsAsync().then((list) => { if (alive) setProjects(list); }); return () => { alive = false; }; }, []);
 
-  const shown = filter === "Todos" ? projects : projects.filter((p) => p.category === filter);
+  // Site público só mostra projeto marcado para aparecer no /admin.
+  // O cliente continua vendo o dele na área dele.
+  const publicProjects = projects.filter(isPublicProject);
+  const shown = filter === "Todos" ? publicProjects : publicProjects.filter((p) => p.category === filter);
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-12">

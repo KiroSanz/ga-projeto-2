@@ -7,7 +7,7 @@ import {
   getClientSession, signOutClient, type ClientSession,
 } from "@/lib/auth/client-auth";
 import {
-  loadProjectsAsync, STATUS_STYLE, findLinkedProject,
+  loadProjectsAsync, STATUS_STYLE, findLinkedProject, isPublicProject,
   type Project,
 } from "@/lib/data";
 import ClientProgress from "@/components/ClientProgress";
@@ -149,12 +149,14 @@ export default function ClienteMePage() {
                 </>
               )}
 
-              <p className="text-sm mt-6">
-                Ver a página pública do projeto:{" "}
-                <Link href={`/projetos/${project.slug}`} className="font-bold underline" style={{ color: "#d56a40" }}>
-                  {project.title} →
-                </Link>
-              </p>
+              {isPublicProject(project) && (
+                <p className="text-sm mt-6">
+                  Ver a página pública do projeto:{" "}
+                  <Link href={`/projetos/${project.slug}`} className="font-bold underline" style={{ color: "#d56a40" }}>
+                    {project.title} →
+                  </Link>
+                </p>
+              )}
             </>
           ) : (
             <p className="text-neutral-600 mt-6">

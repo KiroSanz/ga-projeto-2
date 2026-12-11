@@ -36,8 +36,26 @@ create table if not exists public.projects (
     check (status in ('Em projeto', 'Em andamento', 'Concluído')),
   "areaM2" numeric,
   "clientName" text not null default '',
+  -- Visibilidade pública: o projeto só aparece no site se "showPublic"
+  -- estiver marcado no /admin, independente do andamento (status).
+  "showPublic" boolean not null default false,
   created_at timestamptz not null default now()
 );
+
+-- Migração: coluna de visibilidade pública em bancos já criados.
+-- Na criação da coluna, os projetos já concluídos nascem marcados
+-- (continuam aparecendo como antes); depois disso, quem manda é a
+-- marcação no /admin — rodar este SQL de novo não remarca nada.
+do $$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'projects' and column_name = 'showPublic'
+  ) then
+    alter table public.projects add column "showPublic" boolean not null default false;
+    update public.projects set "showPublic" = true where status = 'Concluído';
+  end if;
+end $$;
 
 -- Tabela de clientes — login de verdade via Supabase Auth.
 --   email   (obrigatório): e-mail de login do cliente. Tem que ser igual

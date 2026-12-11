@@ -55,7 +55,19 @@ export type Project = {
   status?: ProjectStatus; // padrão: "Concluído" (normalizado em loadProjects)
   areaM2?: number; // área em m² (opcional)
   clientName?: string; // cliente vinculado ao projeto (opcional, texto livre)
+  // Visibilidade pública: o projeto SÓ aparece no site público se
+  // showPublic estiver marcado no /admin — independente do andamento
+  // (status). Quem decide onde aparece é a Giovanna, marcando no admin:
+  // showPublic = lista de projetos + página do projeto;
+  // featured = também na home. Na Área do Cliente o projeto do cliente
+  // aparece sempre, independente disso.
+  showPublic?: boolean;
 };
+
+/** O projeto pode aparecer no site público (home, /projetos, página dele)? */
+export function isPublicProject(p: Project): boolean {
+  return p.showPublic === true;
+}
 
 export type Client = {
   id: string;
@@ -112,11 +124,16 @@ function writeLocal(key: string, value: unknown) {
 }
 
 function normalizeProject(p: Project): Project {
+  const status = p.status ?? "Concluído";
   return {
     ...p,
-    status: p.status ?? "Concluído",
+    status,
     areaM2: typeof p.areaM2 === "number" && !Number.isNaN(p.areaM2) ? p.areaM2 : undefined,
     clientName: p.clientName ?? "",
+    // Dados antigos (sem o campo): mantém o comportamento anterior —
+    // concluído aparecia no site. Depois que o admin salva, o valor
+    // passa a ser explícito e quem manda é a marcação.
+    showPublic: p.showPublic ?? status === "Concluído",
   };
 }
 
@@ -186,6 +203,9 @@ function normalizeProjectRow(row: Record<string, unknown>): Project {
         ? undefined
         : Number(row.areaM2),
     clientName: String(row.clientName ?? ""),
+    // undefined quando a coluna ainda não existe no banco — aí o
+    // normalizeProject aplica o padrão dos dados antigos.
+    showPublic: row.showPublic === undefined ? undefined : Boolean(row.showPublic),
   });
 }
 
@@ -253,6 +273,7 @@ function projectToRow(p: Project): Record<string, unknown> {
     status: p.status ?? "Concluído",
     areaM2: p.areaM2 ?? null,
     clientName: p.clientName ?? "",
+    showPublic: Boolean(p.showPublic),
   };
 }
 function clientToRow(c: Client): Record<string, unknown> {

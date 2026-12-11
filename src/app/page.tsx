@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { loadProjectsAsync, seedProjects, type Project } from "@/lib/data";
+import { loadProjectsAsync, seedProjects, isPublicProject, type Project } from "@/lib/data";
 import { ProjectCard } from "@/components/ProjectCard";
 
 // Home — lê os projetos da MESMA fonte de dados do /projetos e do /admin.
@@ -35,7 +35,9 @@ export default function Home() {
     }
   }
 
-  const featured = projects.filter((p) => p.featured);
+  // Destaque na home só para projeto marcado para aparecer no site
+  // (ver isPublicProject em data.ts).
+  const featured = projects.filter((p) => p.featured && isPublicProject(p));
 
   return (
     <div>

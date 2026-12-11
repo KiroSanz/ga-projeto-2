@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { loadProjectsAsync, seedProjects, type Project } from "@/lib/data";
+import { loadProjectsAsync, seedProjects, isPublicProject, type Project } from "@/lib/data";
 
 function ProjetoConteudo() {
   const params = useParams<{ slug: string }>();
@@ -23,7 +23,10 @@ function ProjetoConteudo() {
   }, [params.slug]);
 
   if (!loaded) return <p className="max-w-6xl mx-auto px-4 py-12">Carregando…</p>;
-  if (!project) {
+  // Projeto não marcado para aparecer não tem página pública:
+  // para quem está de fora, é como se não existisse. O cliente vê o dele
+  // na Área do Cliente.
+  if (!project || !isPublicProject(project)) {
     return (
       <div className="max-w-6xl mx-auto px-4 py-12">
         <h1 className="text-3xl font-bold">Projeto não encontrado</h1>

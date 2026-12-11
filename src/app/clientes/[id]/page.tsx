@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   loadProjectsAsync, STATUS_STYLE,
-  findLinkedProject, type Client, type Project,
+  findLinkedProject, isPublicProject, type Client, type Project,
 } from "@/lib/data";
 import { getClientSession, canAccessClient, fetchClientById, type ClientSession } from "@/lib/auth/client-auth";
 import { isAuthorizedAdmin } from "@/lib/auth/admin-auth";
@@ -146,12 +146,14 @@ function ClienteDetalheConteudo() {
             </>
           )}
 
-          <p className="text-sm mt-6">
-            Ver a página pública do projeto:{" "}
-            <Link href={`/projetos/${project.slug}`} className="font-bold underline" style={{ color: "#d56a40" }}>
-              {project.title} →
-            </Link>
-          </p>
+          {isPublicProject(project) && (
+            <p className="text-sm mt-6">
+              Ver a página pública do projeto:{" "}
+              <Link href={`/projetos/${project.slug}`} className="font-bold underline" style={{ color: "#d56a40" }}>
+                {project.title} →
+              </Link>
+            </p>
+          )}
         </>
       ) : (
         <p className="text-neutral-600 mt-6">
