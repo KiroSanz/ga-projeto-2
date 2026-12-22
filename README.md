@@ -1,8 +1,7 @@
-# GA Arquitetura e Interiores — Projeto 2 (CÓPIA DE TESTE)
+# GA Arquitetura e Interiores — site oficial
 
-⚠️ **Isto é uma cópia de TESTE.** O site oficial (https://www.arquitetagioalbuquerque.com.br/)
-e o repositório oficial `KiroSanz/Arq-Giovanna-Albuquerque` **não foram tocados**.
-Este projeto vive só nesta pasta, para testar a nova versão sem risco de apagar nada.
+Site da Giovanna Albuquerque (GA Arquitetura e Interiores), publicado na
+Vercel. Domínio oficial: https://www.arquitetagioalbuquerque.com.br/
 
 ## O que é
 
@@ -40,7 +39,7 @@ Para a versão de produção (teste local): `npm run build` e depois `npm start`
 | `/clientes/login` | Login do cliente com e-mail + senha (Supabase Auth), com “Esqueci minha senha” |
 | `/clientes/me` | Dashboard do cliente logado: só o projeto dele + botão da pasta no Drive |
 | `/clientes/[id]` | Vista dedicada de um cliente, protegida: só o dono (ou o admin) abre |
-| `/admin` | Admin de teste: adicionar/editar/excluir projetos e clientes |
+| `/admin` | Admin: adicionar/editar/excluir projetos e clientes |
 
 ## Contato — formulário Formspree (igual ao site original)
 
@@ -103,8 +102,6 @@ cada login mostra só o projeto daquele cliente.
 - Como o link aponta para a **pasta** (e não para um arquivo copiado), tudo que
   o escritório mexer no Drive — DWG, PDF, renders, plantas — já aparece
   atualizado para o cliente, sem precisar tocar no site.
-- Os 2 clientes que vêm no projeto são **EXEMPLOS** com links e e-mails falsos
-  (`EXEMPLO-MW`, `EXEMPLO-OTICA`, `@exemplo.com`). Troque pelos clientes reais no /admin.
 - Dica de privacidade: no Drive, deixe cada pasta compartilhada só com o
   cliente certo (ou “qualquer pessoa com o link”, se preferir).
 - Segurança: a tabela `clients` NÃO tem leitura pública (ver
@@ -114,10 +111,10 @@ cada login mostra só o projeto daquele cliente.
 - A senha do cliente vive só no Supabase Auth. Nunca guarde senha em texto
   claro na tabela `clients` (a coluna antiga `password` ficou só para migração).
 
-## Dados de exemplo (seed)
+## Projetos (seed)
 
 Os 9 projetos reais do site original já vêm cadastrados em `data/projects.json`,
-com as fotos originais (comprimidas para o teste, em `public/img/`), todos com
+com as fotos originais (comprimidas, em `public/img/`), todos com
 status “Concluído” (padrão — mude no /admin quando quiser):
 
 Residência MW, Residência CL, Área Social LC, Quarto RP, Ótica Conexão dos
@@ -152,9 +149,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=sua-chave-anon-aqui
 
 1. No painel do Supabase, vá em **SQL Editor > New query**.
 2. Abra `supabase/seed.sql`, copie tudo e cole lá, clique em **Run**.
-3. Ele insere os 9 projetos reais e os 2 clientes de EXEMPLO. Pode rodar de
+3. Ele insere os 9 projetos reais. Pode rodar de
    novo sem duplicar: é `INSERT ... ON CONFLICT (id) DO UPDATE`.
-4. Confira em **Table Editor > projects** (tem que ter 9 linhas) e **clients** (2 linhas).
+4. Confira em **Table Editor > projects** (tem que ter 9 linhas).
 
 > O seed foi validado aqui num Postgres em memória: tabelas + seed passam,
 > re-rodar o seed não duplica nada. Ele **não** foi executado contra o projeto
@@ -213,6 +210,5 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=sua-chave-anon-aqui
    `arquitetagioalbuquerque.com.br` para lá — só quando o teste estiver
    aprovado. Na Vercel, cadastre as mesmas variáveis `NEXT_PUBLIC_SUPABASE_URL`
    e `NEXT_PUBLIC_SUPABASE_ANON_KEY` nas configurações do projeto.
-3. **Remover os dados de exemplo** (clientes com links `EXEMPLO-*` e e-mails
-   `@exemplo.com`) e cadastrar os clientes reais no /admin, com os links de Drive
+3. **Cadastrar os clientes reais** no /admin, com os links de Drive
    verdadeiros.

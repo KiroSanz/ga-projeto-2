@@ -104,12 +104,6 @@ export default function RootLayout({
             }),
           }}
         />
-        <div
-          className="text-center text-xs font-semibold py-1 text-white"
-          style={{ background: "#8a3b22" }}
-        >
-          ⚠️ CÓPIA DE TESTE (Projeto 2) — o site oficial não foi alterado
-        </div>
         <header
           className="sticky top-0 z-10 flex items-center justify-between px-4 md:px-10 py-3 shadow-sm"
           style={{ background: "#fffcf4" }}
@@ -152,7 +146,7 @@ export default function RootLayout({
               </div>
             </div>
             <p className="text-center mt-10 text-xs" style={{ color: "#d56a40" }}>
-              © 2026 Giovanna Albuquerque Arquitetura | Interiores. Todos os direitos reservados. — Cópia de TESTE (Projeto 2).
+              © 2026 Giovanna Albuquerque Arquitetura | Interiores. Todos os direitos reservados.
             </p>
           </div>
         </footer>
