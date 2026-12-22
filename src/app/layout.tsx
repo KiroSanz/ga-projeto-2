@@ -88,7 +88,19 @@ export default function RootLayout({
             }),
           }}
         />
-        <SiteHeader />
+        {/* Suspense: o cabeçalho usa usePathname (para saber se está na
+            home) e esta versão do Next exige a fronteira para
+            pré-renderizar páginas dinâmicas como /clientes/[id]. */}
+        <Suspense
+          fallback={
+            <header className="sticky top-0 z-50 flex items-center px-[5%] py-[15px] shadow-[0_2px_10px_rgba(0,0,0,0.1)]" style={{ background: "#ece9e0" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/img/logo.png" alt="Giovanna Albuquerque Arquitetura" className="h-auto w-[220px] max-w-[55vw]" />
+            </header>
+          }
+        >
+          <SiteHeader />
+        </Suspense>
 
         <main className="flex-1">{children}</main>
 
