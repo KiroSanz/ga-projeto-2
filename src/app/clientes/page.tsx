@@ -32,7 +32,7 @@ export default function ClientesPage() {
           <p className="text-xs font-bold tracking-widest uppercase" style={{ color: "#e8a07e" }}>
             GA Arquitetura e Interiores
           </p>
-          <h1 className="text-3xl md:text-5xl font-bold mt-3" style={{ fontFamily: "Poppins, sans-serif" }}>
+          <h1 className="text-3xl md:text-5xl font-bold mt-3">
             Área do Cliente
           </h1>
           <p className="mt-4 text-neutral-200 max-w-2xl mx-auto">
@@ -63,7 +63,7 @@ export default function ClientesPage() {
               >
                 {s.n}
               </span>
-              <h2 className="font-bold mt-3" style={{ fontFamily: "Poppins, sans-serif" }}>{s.title}</h2>
+              <h2 className="font-bold mt-3">{s.title}</h2>
               <p className="text-sm text-neutral-600 mt-1">{s.text}</p>
             </div>
           ))}
@@ -72,7 +72,7 @@ export default function ClientesPage() {
 
       <section className="max-w-4xl mx-auto px-4 py-10">
         <div className="bg-white rounded-xl shadow p-5 text-sm text-neutral-600">
-          <h2 className="font-bold text-base" style={{ fontFamily: "Poppins, sans-serif" }}>
+          <h2 className="font-bold text-base">
             Ainda não tem acesso?
           </h2>
           <p className="mt-1">

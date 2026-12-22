@@ -1,15 +1,23 @@
 @import "tailwindcss";
 
+/* Identidade visual do site original: serifada clássica, fundo creme
+   #ECE9E0 em tudo e terracota #d56a40 como único acento. */
 :root {
   --terracotta: #d56a40;
-  --terracotta-dark: #b5502c;
+  --terracotta-hover: #d56a59;
   --cream: #ece9e0;
   --paper: #fffcf4;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: var(--paper);
-  color: #2b211c;
+  background: var(--cream);
+  color: #333;
+  font-family: Cambria, Cochin, Georgia, Times, "Times New Roman", serif;
+  line-height: 1.6;
 }
 
 a { text-decoration: none; }

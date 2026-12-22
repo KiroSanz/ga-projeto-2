@@ -65,7 +65,7 @@ function ClienteDetalheConteudo() {
   if (!client) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-12">
-        <h1 className="text-3xl font-bold" style={{ fontFamily: "Poppins, sans-serif" }}>
+        <h1 className="text-3xl font-bold">
           Cliente não encontrado
         </h1>
         <p className="text-neutral-600 mt-2">
@@ -86,7 +86,7 @@ function ClienteDetalheConteudo() {
         ← Minha área
       </Link>
 
-      <h1 className="text-3xl md:text-4xl font-bold mt-4" style={{ fontFamily: "Poppins, sans-serif" }}>
+      <h1 className="text-3xl md:text-4xl font-bold mt-4">
         {client.name}
       </h1>
       <p className="text-neutral-600 mt-1">Projeto: <strong>{client.project}</strong></p>
@@ -123,14 +123,14 @@ function ClienteDetalheConteudo() {
               className="w-full h-72 md:h-96 object-cover rounded-xl mt-6"
             />
           )}
-          <h2 className="text-2xl font-bold mt-6" style={{ fontFamily: "Poppins, sans-serif" }}>
+          <h2 className="text-2xl font-bold mt-6">
             {project.title}
           </h2>
           <p className="text-neutral-700 mt-2 max-w-3xl">{project.description}</p>
 
           {project.gallery.length > 1 && (
             <>
-              <h3 className="font-bold mt-8" style={{ fontFamily: "Poppins, sans-serif" }}>Galeria do projeto</h3>
+              <h3 className="font-bold mt-8">Galeria do projeto</h3>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-3">
                 {project.gallery.map((src, i) => (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -163,7 +163,7 @@ function ClienteDetalheConteudo() {
 
       {/* Pasta no Drive */}
       <section className="rounded-xl shadow p-6 mt-10 text-white" style={{ background: "#2b211c" }}>
-        <h2 className="text-xl font-bold" style={{ fontFamily: "Poppins, sans-serif" }}>
+        <h2 className="text-xl font-bold">
           Sua pasta no Google Drive
         </h2>
         <p className="text-sm text-neutral-200 mt-2">

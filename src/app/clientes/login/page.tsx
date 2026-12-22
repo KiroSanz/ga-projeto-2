@@ -66,7 +66,7 @@ function LoginConteudo() {
       <div className="bg-white rounded-xl shadow p-6 w-full max-w-md">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/img/logo.png" alt="GA Arquitetura e Interiores" className="h-12 w-auto" />
-        <h1 className="text-2xl font-bold mt-4" style={{ fontFamily: "Poppins, sans-serif" }}>
+        <h1 className="text-2xl font-bold mt-4">
           Entrar na Área do Cliente
         </h1>
         <p className="text-sm text-neutral-600 mt-1">

@@ -22,13 +22,13 @@ function ProjetoConteudo() {
     return () => { alive = false; };
   }, [params.slug]);
 
-  if (!loaded) return <p className="max-w-6xl mx-auto px-4 py-12">Carregando…</p>;
+  if (!loaded) return <p className="mx-auto max-w-[1200px] px-[5%] py-20">Carregando…</p>;
   // Projeto não marcado para aparecer não tem página pública:
   // para quem está de fora, é como se não existisse. O cliente vê o dele
   // na Área do Cliente.
   if (!project || !isPublicProject(project)) {
     return (
-      <div className="max-w-6xl mx-auto px-4 py-12">
+      <div className="mx-auto max-w-[1200px] px-[5%] py-20">
         <h1 className="text-3xl font-bold">Projeto não encontrado</h1>
         <Link href="/projetos" className="font-bold underline" style={{ color: "#d56a40" }}>
           ← Voltar para todos os projetos
@@ -38,9 +38,9 @@ function ProjetoConteudo() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-12">
+    <div className="mx-auto max-w-[1200px] px-[5%] py-20">
       <Link href="/projetos" className="font-bold" style={{ color: "#d56a40" }}>← Todos os projetos</Link>
-      <h1 className="text-4xl font-bold mt-4" style={{ fontFamily: "Poppins, sans-serif" }}>{project.title}</h1>
+      <h1 className="mt-4 text-[2.5rem] font-bold leading-tight text-[#d56a40]">{project.title}</h1>
       <p className="text-neutral-600 mt-1">
         {project.category} • {project.location} • {project.year}
         {typeof project.areaM2 === "number" ? ` • Área: ${project.areaM2} m²` : ""}
@@ -55,10 +55,10 @@ function ProjetoConteudo() {
         </span>
       </p>
       <p className="mt-4 max-w-3xl">{project.description}</p>
-      <div className="grid sm:grid-cols-2 gap-4 mt-8">
+      <div className="mt-12 grid gap-8 sm:grid-cols-2">
         {project.gallery.map((src, i) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={i} src={src} alt={`${project.title} — foto ${i + 1}`} className="w-full rounded-xl object-cover" loading="lazy" />
+          <img key={i} src={src} alt={`${project.title} — foto ${i + 1}`} className="w-full rounded-[8px] object-cover shadow-[0_4px_8px_rgba(0,0,0,0.1)]" loading="lazy" />
         ))}
       </div>
     </div>
@@ -67,7 +67,7 @@ function ProjetoConteudo() {
 
 export default function ProjetoDetalhe() {
   return (
-    <Suspense fallback={<p className="max-w-6xl mx-auto px-4 py-12">Carregando…</p>}>
+    <Suspense fallback={<p className="mx-auto max-w-[1200px] px-[5%] py-20">Carregando…</p>}>
       <ProjetoConteudo />
     </Suspense>
   );

@@ -1,23 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Poppins, Mulish } from "next/font/google";
-import Link from "next/link";
 import Script from "next/script";
-import { SiteNav } from "@/components/SiteNav";
+import { SiteHeader } from "@/components/SiteHeader";
 import { AuthRedirect } from "@/components/AuthRedirect";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import "./globals.css";
-
-const poppins = Poppins({
-  variable: "--font-poppins",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-});
-const mulish = Mulish({
-  variable: "--font-mulish",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.arquitetagioalbuquerque.com.br"),
@@ -53,11 +40,8 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR" className={`${poppins.variable} ${mulish.variable}`}>
-      <body
-        className="min-h-screen flex flex-col"
-        style={{ fontFamily: "Mulish, sans-serif" }}
-      >
+    <html lang="pt-BR">
+      <body className="min-h-screen flex flex-col">
         {/*
           Redirecionamento do link de redefinição de senha — TEM que rodar
           antes de qualquer outro JavaScript: o cliente do Supabase apaga
@@ -104,48 +88,39 @@ export default function RootLayout({
             }),
           }}
         />
-        <header
-          className="sticky top-0 z-10 flex items-center justify-between px-4 md:px-10 py-3 shadow-sm"
-          style={{ background: "#fffcf4" }}
-        >
-          <Link href="/" className="flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/img/logo.png" alt="Giovanna Albuquerque Arquitetura" className="h-12 w-auto" />
-          </Link>
-          <SiteNav />
-        </header>
+        <SiteHeader />
 
         <main className="flex-1">{children}</main>
 
         {/* Rodapé — igual ao site original: linha terracota, logo, endereço
             centralizado em terracota e ícones Instagram / WhatsApp / LinkedIn. */}
-        <footer className="px-4 md:px-10 pt-10 pb-6 text-sm" style={{ background: "#ece9e0" }}>
-          <div className="max-w-6xl mx-auto">
-            <div className="h-0.5 mb-10 mx-auto" style={{ background: "#d56a40", width: "90%" }} />
-            <div className="flex flex-col md:flex-row gap-8 justify-around items-center text-center md:text-left">
+        <footer className="px-[5%] pb-5 pt-[60px]" style={{ background: "#ece9e0" }}>
+          <div className="mx-auto max-w-[1200px]">
+            <div className="mx-auto mb-10 h-[2px] max-w-[1200px]" style={{ background: "#d56a40", width: "90%" }} />
+            <div className="flex flex-col items-center justify-around gap-[30px] text-center lg:flex-row">
               <div>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/img/logo.png" alt="Giovanna Albuquerque Arquitetura" className="h-16 w-auto mx-auto md:mx-0" />
+                <img src="/img/logo.png" alt="Giovanna Albuquerque Arquitetura" className="mx-auto h-auto w-[220px] lg:w-[300px]" />
               </div>
-              <div style={{ color: "#d56a40" }}>
-                <h3 className="font-bold mb-2">ENDEREÇO</h3>
+              <div className="text-[1.05rem]" style={{ color: "#d56a40" }}>
+                <h3 className="mb-2 text-[1.2rem] font-bold uppercase">Endereço</h3>
                 <p>Av. Dr. Américo Figueiredo, Nº 3656, sala 02</p>
                 <p>Júlio Mesquita Filho - CEP: 18053-000</p>
                 <p>Sorocaba/SP</p>
               </div>
-              <div className="flex gap-5 items-center" style={{ color: "#d56a40" }}>
-                <a href="https://www.instagram.com/arqgiovannalbuquerque/" target="_blank" rel="noreferrer" aria-label="Instagram" className="hover:opacity-70">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" /></svg>
+              <div className="flex items-center gap-5" style={{ color: "#d56a40" }}>
+                <a href="https://www.instagram.com/arqgiovannalbuquerque/" target="_blank" rel="noreferrer" aria-label="Instagram" className="transition-transform duration-300 hover:-translate-y-[5px]">
+                  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" /></svg>
                 </a>
-                <a href="https://api.whatsapp.com/send?phone=5515997925520" target="_blank" rel="noreferrer" aria-label="WhatsApp" className="hover:opacity-70">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.3-.6.8-.8 1-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4 0-.5.2-.8l.4-.5c.1-.2.1-.3 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1.1 2.7c.1.2 1.9 2.9 4.5 4 .6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3z" /></svg>
+                <a href="https://api.whatsapp.com/send?phone=5515997925520" target="_blank" rel="noreferrer" aria-label="WhatsApp" className="transition-transform duration-300 hover:-translate-y-[5px]">
+                  <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.3-.6.8-.8 1-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4 0-.5.2-.8l.4-.5c.1-.2.1-.3 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1.1 2.7c.1.2 1.9 2.9 4.5 4 .6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3z" /></svg>
                 </a>
-                <a href="https://www.linkedin.com/in/giovanna-albuquerque-64406b226/" target="_blank" rel="noreferrer" aria-label="LinkedIn" className="hover:opacity-70">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.4 20.4h-3.5v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.4V9h3.4v1.6h.1c.5-.9 1.6-1.9 3.4-1.9 3.6 0 4.2 2.3 4.2 5.4v6.3zM5.3 7.4a2 2 0 1 1 0-4.1 2 2 0 0 1 0 4.1zM7.1 20.4H3.6V9h3.5v11.4z" /></svg>
+                <a href="https://www.linkedin.com/in/giovanna-albuquerque-64406b226/" target="_blank" rel="noreferrer" aria-label="LinkedIn" className="transition-transform duration-300 hover:-translate-y-[5px]">
+                  <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.4 20.4h-3.5v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.4V9h3.4v1.6h.1c.5-.9 1.6-1.9 3.4-1.9 3.6 0 4.2 2.3 4.2 5.4v6.3zM5.3 7.4a2 2 0 1 1 0-4.1 2 2 0 0 1 0 4.1zM7.1 20.4H3.6V9h3.5v11.4z" /></svg>
                 </a>
               </div>
             </div>
-            <p className="text-center mt-10 text-xs" style={{ color: "#d56a40" }}>
+            <p className="mt-10 text-center text-[0.9rem]" style={{ color: "#d56a40" }}>
               © 2026 Giovanna Albuquerque Arquitetura | Interiores. Todos os direitos reservados.
             </p>
           </div>

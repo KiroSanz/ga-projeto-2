@@ -22,7 +22,7 @@ export default function ClientProgress({ client }: { client: Client }) {
   return (
     <section className="rounded-xl shadow p-6 mt-8 bg-white border border-neutral-200">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold" style={{ fontFamily: "Poppins, sans-serif" }}>
+        <h2 className="text-xl font-bold">
           Andamento do seu projeto
         </h2>
         <span className="text-xs text-neutral-500">🔒 Só você vê estas informações</span>
@@ -59,7 +59,7 @@ export default function ClientProgress({ client }: { client: Client }) {
 
       {client.currentWork && (
         <div className="mt-5">
-          <h3 className="font-bold" style={{ fontFamily: "Poppins, sans-serif" }}>
+          <h3 className="font-bold">
             O que está sendo feito agora
           </h3>
           <p className="text-neutral-700 mt-1 whitespace-pre-line">{client.currentWork}</p>
@@ -68,7 +68,7 @@ export default function ClientProgress({ client }: { client: Client }) {
 
       {client.nextSteps && (
         <div className="mt-5">
-          <h3 className="font-bold" style={{ fontFamily: "Poppins, sans-serif" }}>
+          <h3 className="font-bold">
             Próximos passos
           </h3>
           <p className="text-neutral-700 mt-1 whitespace-pre-line">{client.nextSteps}</p>
